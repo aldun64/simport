@@ -1,9 +1,9 @@
 package com.group7
 
-import umontreal.ssj.randvar.ExponentialGen
-import umontreal.ssj.rng.MRG32k3a
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import umontreal.ssj.randvar.ExponentialGen
+import umontreal.ssj.rng.MRG32k3a
 
 // A generator interface used only by Source nodes
 interface Generator<out T> : Iterator<Pair<T, Duration>>
