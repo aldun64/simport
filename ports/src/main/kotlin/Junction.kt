@@ -12,7 +12,7 @@ class JunctionNode<T : RoadObject>(
     private val contents = ArrayDeque<T>()
 
     init {
-        sources.forEach { source -> source.onReceive { onArrive(it)} }
+        sources.forEach { source -> source.onReceive { onArrive(it) } }
     }
 
     override fun reportMetrics() = Metrics(contents.size.toFloat() / capacity, contents.size)
@@ -28,7 +28,7 @@ class JunctionNode<T : RoadObject>(
 
     context(_: Simulator)
     private fun tryEmit() {
-        //TODO for now this chooses the first free junction exit
+        // TODO for now this chooses the first free junction exit
         for (destination in destinations) {
             if (destination.isOpen()) {
                 destination.send(contents.removeFirst())

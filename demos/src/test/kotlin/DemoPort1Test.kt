@@ -2,7 +2,6 @@ package com.group7
 
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import kotlin.time.Duration.Companion.seconds
 
 class Port1Tests :
     FunSpec({
