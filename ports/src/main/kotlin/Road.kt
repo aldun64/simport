@@ -2,11 +2,13 @@ package com.group7
 
 import kotlin.time.Duration
 
+private const val DEFAULT_ROAD_CAPACITY = 100
+
 class RoadNode<T : RoadObject>(
     label: String,
     private val source: InputChannel<T>,
     private val destination: OutputChannel<T>,
-    private val capacity: Int = 100,
+    private val capacity: Int = DEFAULT_ROAD_CAPACITY,
     private val timeToTraverse: Duration,
 ) : Node(label, destination) {
     private val contents = ArrayDeque<T>()
