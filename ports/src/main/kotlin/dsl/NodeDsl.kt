@@ -1,13 +1,7 @@
 package com.group7.dsl
 
-import com.group7.ConnectableInputChannel
-import com.group7.ConnectableOutputChannel
-import com.group7.InputChannel
-import com.group7.Node
-import com.group7.OutputChannel
-import com.group7.SourceNode
-import com.group7.newConnectableInputChannel
-import com.group7.newConnectableOutputChannel
+import com.group7.*
+import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 
@@ -22,6 +16,7 @@ sealed interface Connection<out ItemT> : NodeBuilder<ItemT>
 context(_: ScenarioBuilderScope)
 fun <ItemT> newConnection(): Connection<ItemT> = ConnectionImpl()
 
+@OptIn(ExperimentalContracts::class)
 inline fun <NodeT : Node, T> RegularNodeBuilder<NodeT, T>.saveNode(
     saver: (NodeT) -> Unit
 ): RegularNodeBuilder<NodeT, T> {

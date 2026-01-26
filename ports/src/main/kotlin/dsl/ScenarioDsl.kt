@@ -2,11 +2,13 @@ package com.group7.dsl
 
 import com.group7.Scenario
 import com.group7.SourceNode
+import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 
 sealed interface ScenarioBuilderScope
 
+@OptIn(ExperimentalContracts::class)
 inline fun buildScenario(
     builder:
         context(ScenarioBuilderScope)

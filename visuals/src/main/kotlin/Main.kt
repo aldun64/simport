@@ -6,15 +6,13 @@ import androidx.compose.ui.window.rememberWindowState
 import com.group7.generatePort
 
 fun main() {
-    val (scenario) = generatePort()
-
     application {
         Window(
             onCloseRequest = ::exitApplication,
             title = "SimPort",
             state = rememberWindowState(placement = WindowPlacement.Maximized),
         ) {
-            MaterialTheme { Visualisation(scenario) }
+            MaterialTheme { Visualisation { generatePort().first } }
         }
     }
 }
