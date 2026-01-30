@@ -13,6 +13,9 @@ sealed interface Simulator {
     fun nextStep()
 
     fun log(message: () -> String)
+
+    /** Informs internal node metric loggers to stop */
+    fun stopMetricLoggers()
 }
 
 fun Simulator(log: EventLog, scenario: Scenario): Simulator = SimulatorImpl(log, scenario)
@@ -27,9 +30,11 @@ private val defaultStartTime = Instant.parse("2000-01-01T00:00:00Z")
 internal class SimulatorImpl(
     private val log: EventLog,
     private val scenario: Scenario,
-    startTime: Instant = defaultStartTime,
+    private val startTime: Instant = defaultStartTime,
 ) : Simulator {
     private val diary = PriorityQueue<Event>()
+
+    private val _nodeLog = mutableMapOf<Node, NodeLog>()
 
     override var currentTime = startTime
         private set
@@ -50,11 +55,20 @@ internal class SimulatorImpl(
         nextEvent.action()
     }
 
+    override fun stopMetricLoggers() {
+        this._nodeLog.values.forEach { nl -> nl.stopLogger(currentTime) }
+    }
+
     fun scheduleDelayed(delay: Duration, callback: () -> Unit) {
         diary.add(Event(currentTime + delay, callback))
     }
 
     fun <T> notifySend(from: Node, to: Node, data: T) {
+        // Log to internal node log
+        _nodeLog.getOrDefault(from, NodeLog(startTime)).add(currentTime, MovementDirection.OUTBOUND)
+        _nodeLog.getOrDefault(to, NodeLog(startTime)).add(currentTime, MovementDirection.INBOUND)
+
+        // Pass to logger
         log.log(currentTime) { "Sending $data from $from to $to" }
     }
 

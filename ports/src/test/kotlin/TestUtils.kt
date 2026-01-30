@@ -43,20 +43,15 @@ internal class QueryLog : EventLog {
         log.add(Pair(time, message()))
     }
 
-    fun query(nodeLabel: String, directionality: VehicleTravelDirection): List<Instant> {
+    fun query(nodeLabel: String, directionality: MovementDirection): List<Instant> {
         val matchText =
             when (directionality) {
-                VehicleTravelDirection.OUTBOUND -> "from "
-                VehicleTravelDirection.INBOUND -> "to "
+                MovementDirection.OUTBOUND -> "from "
+                MovementDirection.INBOUND -> "to "
             } + nodeLabel
 
         return log.asSequence().filter { (_, loggedEvent) -> matchText in loggedEvent }.map { it.first }.toList()
     }
-}
-
-internal enum class VehicleTravelDirection {
-    OUTBOUND,
-    INBOUND,
 }
 
 internal object Presets {

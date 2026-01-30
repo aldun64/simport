@@ -36,7 +36,7 @@ class ServiceNodeTest :
                 )
 
             sink.reportMetrics().occupants shouldBe NUM_VEHICLES
-            qlog.query("Sink", VehicleTravelDirection.INBOUND) shouldBe
+            qlog.query("Sink", MovementDirection.INBOUND) shouldBe
                 List(NUM_VEHICLES) { startTime + ((it + 1) * SERVICE_TIME) + SEPARATION_TIME }
         }
 
@@ -69,7 +69,7 @@ class ServiceNodeTest :
 
             // Because vehicles start dispatching at t = 1 instead of t = 0, when time reaches timeConstraint we are
             // missing one round
-            qlog.query("Sink", VehicleTravelDirection.INBOUND).size shouldBe
+            qlog.query("Sink", MovementDirection.INBOUND).size shouldBe
                 (numParallelServices * ((timeConstraint / SERVICE_TIME) - 1)).toInt()
         }
     })
