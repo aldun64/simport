@@ -10,12 +10,17 @@ sealed interface Simulator {
 
     val nextEventTime: Instant?
 
+    val nodeLogs: Map<Node, NodeLog>
+
     fun nextStep()
 
     fun log(message: () -> String)
 
-    /** Informs internal node metric loggers to stop */
-    fun stopMetricLoggers()
+    /**
+     * Informs internal node metric loggers to generate metrics since the last time the loggers were sampled. The
+     * loggers are then cleared for the next simulator run
+     */
+    fun sampleLoggers()
 }
 
 fun Simulator(log: EventLog, scenario: Scenario): Simulator = SimulatorImpl(log, scenario)
@@ -34,7 +39,10 @@ internal class SimulatorImpl(
 ) : Simulator {
     private val diary = PriorityQueue<Event>()
 
-    private val _nodeLog = mutableMapOf<Node, NodeLog>()
+    private val _nodeLogs = mutableMapOf<Node, NodeLog>()
+
+    override val nodeLogs: Map<Node, NodeLog>
+        get() = _nodeLogs
 
     override var currentTime = startTime
         private set
@@ -55,8 +63,8 @@ internal class SimulatorImpl(
         nextEvent.action()
     }
 
-    override fun stopMetricLoggers() {
-        this._nodeLog.values.forEach { nl -> nl.stopLogger(currentTime) }
+    override fun sampleLoggers() {
+        this._nodeLogs.values.forEach { nl -> nl.sampleAndClear(currentTime) }
     }
 
     fun scheduleDelayed(delay: Duration, callback: () -> Unit) {
@@ -65,8 +73,8 @@ internal class SimulatorImpl(
 
     fun <T> notifySend(from: Node, to: Node, data: T) {
         // Log to internal node log
-        _nodeLog.getOrDefault(from, NodeLog(startTime)).add(currentTime, MovementDirection.OUTBOUND)
-        _nodeLog.getOrDefault(to, NodeLog(startTime)).add(currentTime, MovementDirection.INBOUND)
+        _nodeLogs.getOrPut(from) { NodeLog(startTime) }.add(currentTime, MovementDirection.OUTBOUND)
+        _nodeLogs.getOrPut(to) { NodeLog(startTime) }.add(currentTime, MovementDirection.INBOUND)
 
         // Pass to logger
         log.log(currentTime) { "Sending $data from $from to $to" }
