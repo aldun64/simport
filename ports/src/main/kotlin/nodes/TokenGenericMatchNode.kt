@@ -1,23 +1,21 @@
 package com.group7.nodes
 
-import com.group7.InputChannel
-import com.group7.Node
-import com.group7.OutputChannel
-import com.group7.Simulator
+import com.group7.*
 
 class TokenGenericMatchNode<Object>(
     label: String,
     private val sourceObjects: InputChannel<Object>,
-    private val sourceTokens: InputChannel<Unit>,
+    sourceTokens: InputChannel<Unit>,
     private val destination: OutputChannel<Object>,
+    maxTokens: Int = 1,
 ) : Node(label, listOf(destination)) {
 
     private var valueObject: Value<Object>? = null
-    private var tokens: Int = 0
+    private var tokens: Int = maxTokens
 
     init {
         sourceObjects.onReceive { onArriveObject(it) }
-        sourceTokens.onReceive { onArriveToken(it) }
+        sourceTokens.onReceive { onArriveToken() }
 
         destination.whenOpened {
             // Only reopen sourceA if we want something from it
@@ -32,9 +30,9 @@ class TokenGenericMatchNode<Object>(
 
     context(_: Simulator)
     private fun onArriveObject(a: Object) {
-        (tokens > 0).let { b ->
+        if (this@TokenGenericMatchNode.tokens > 0) {
             // Can emit immediately
-            tokens--
+            this@TokenGenericMatchNode.tokens--
             emit(a)
             return
         }
@@ -44,7 +42,7 @@ class TokenGenericMatchNode<Object>(
     }
 
     context(_: Simulator)
-    private fun onArriveToken(b: Unit) {
+    private fun onArriveToken() {
         valueObject?.let { a ->
             // Can emit immediately
             valueObject = null
@@ -53,13 +51,15 @@ class TokenGenericMatchNode<Object>(
             return
         }
         // Need to wait for A
-        tokens++
+        this@TokenGenericMatchNode.tokens++
     }
 
     context(_: Simulator)
     private fun emit(a: Object) {
         destination.send(a)
     }
+
+    override fun reportMetrics(): Metrics = Metrics(tokens)
 
     private data class Value<T>(val value: T)
 }

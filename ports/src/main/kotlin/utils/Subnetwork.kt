@@ -1,10 +1,12 @@
 package com.group7.utils
 
-import com.group7.dsl.*
+import com.group7.dsl.NodeBuilder
+import com.group7.dsl.ScenarioBuilderScope
+import com.group7.dsl.thenTokenGenericMatch
+import com.group7.dsl.thenTokenGenericSplit
+import com.group7.newChannel
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
-
-private data object Token
 
 context(_: ScenarioBuilderScope)
 fun <InputT, OutputT> NodeBuilder<InputT>.thenSubnetwork(
@@ -16,16 +18,9 @@ fun <InputT, OutputT> NodeBuilder<InputT>.thenSubnetwork(
 
     val namePrefix = networkName?.let { "$it " } ?: ""
 
-    val tokenBackEdge = newConnection<Token>()
-    // TODO: This should use a dedicated queue policy to model the tokens as an integer rather than a List
-    val tokenQueue = tokenBackEdge.thenQueue("${namePrefix}Token Queue", List(capacity) { Token })
+    val (tokensOut, tokensIn) = newChannel<Unit>()
 
-    match("${namePrefix}Token Match", this, tokenQueue) { input, _ -> input }
+    return this.thenTokenGenericMatch("${namePrefix}Token Match", tokensIn, capacity)
         .let(inner)
-        .thenSplit("${namePrefix}Token Split") { output -> output to Token }
-        .let { (outputs, tokens) ->
-            tokens.thenConnect(tokenBackEdge)
-
-            return outputs
-        }
+        .thenTokenGenericSplit("${namePrefix}Token Split", tokensOut)
 }

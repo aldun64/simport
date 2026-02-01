@@ -1,5 +1,7 @@
 package com.group7.dsl
 
+import com.group7.InputChannel
+import com.group7.OutputChannel
 import com.group7.generators.DelayProvider
 import com.group7.generators.Generator
 import com.group7.nodes.*
@@ -63,3 +65,20 @@ fun <T, A, B> NodeBuilder<T>.thenSplit(
 fun <T> NodeBuilder<T>.thenSink(label: String): SinkNode<T> = thenTerminal { input -> SinkNode(label, input) }
 
 fun <T> NodeBuilder<T>.thenDeadEnd(label: String): DeadEndNode<T> = thenTerminal { input -> DeadEndNode(label, input) }
+
+// DSL for generic matching and splitting for fast bounded subnetworks
+fun <Object> NodeBuilder<Object>.thenTokenGenericSplit(
+    label: String,
+    backEdge: OutputChannel<Unit>,
+): RegularNodeBuilder<TokenGenericSplitNode<Object>, Object> = then { input, output ->
+    TokenGenericSplitNode(label, input, output, backEdge)
+}
+
+context(_: ScenarioBuilderScope)
+fun <Object> NodeBuilder<Object>.thenTokenGenericMatch(
+    label: String,
+    backEdge: InputChannel<Unit>,
+    maxTokens: Int,
+): RegularNodeBuilder<TokenGenericMatchNode<Object>, Object> = then { input, output ->
+    TokenGenericMatchNode(label, input, backEdge, output, maxTokens)
+}
