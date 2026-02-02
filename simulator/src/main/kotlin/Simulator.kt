@@ -7,6 +7,7 @@ import kotlin.time.Instant
 sealed interface Simulator {
     val isFinished: Boolean
     val currentTime: Instant
+    val startTime: Instant
 
     val nextEventTime: Instant?
 
@@ -35,7 +36,8 @@ private val defaultStartTime = Instant.parse("2000-01-01T00:00:00Z")
 internal class SimulatorImpl(
     private val log: EventLog,
     private val scenario: Scenario,
-    private val startTime: Instant = defaultStartTime,
+    override val startTime: Instant = defaultStartTime,
+    private val trackedNodes: Set<Node> = emptySet(),
 ) : Simulator {
     private val diary = PriorityQueue<Event>()
 
@@ -64,7 +66,7 @@ internal class SimulatorImpl(
     }
 
     override fun sampleLoggers() {
-        this._nodeLogs.values.forEach { nl -> nl.sampleAndClear(currentTime) }
+        this._nodeLogs.values.forEach { nl -> nl.sample(currentTime) }
     }
 
     fun scheduleDelayed(delay: Duration, callback: () -> Unit) {
@@ -73,8 +75,13 @@ internal class SimulatorImpl(
 
     fun <T> notifySend(from: Node, to: Node, data: T) {
         // Log to internal node log
-        _nodeLogs.getOrPut(from) { NodeLog(startTime) }.add(currentTime, MovementDirection.OUTBOUND)
-        _nodeLogs.getOrPut(to) { NodeLog(startTime) }.add(currentTime, MovementDirection.INBOUND)
+        if (from in trackedNodes) {
+            _nodeLogs.getOrPut(from) { defaultNodeLogOf(from) }.add(currentTime, MovementDirection.OUTBOUND)
+        }
+
+        if (to in trackedNodes) {
+            _nodeLogs.getOrPut(to) { defaultNodeLogOf(to) }.add(currentTime, MovementDirection.INBOUND)
+        }
 
         // Pass to logger
         log.log(currentTime) { "Sending $data from $from to $to" }
