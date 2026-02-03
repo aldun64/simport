@@ -34,16 +34,28 @@ class MatchNode<A, B, R>(
         destination.whenOpened {
             when (requireFirst) {
                 Side.InputA -> {
-                    sourceA.open()
-                    sourceB.close()
+                    if (valueA == null) {
+                        sourceA.open()
+                    } else {
+                        sourceB.open()
+                    }
                 }
                 Side.InputB -> {
-                    sourceA.close()
-                    sourceB.open()
+                    if (valueB == null) {
+                        sourceB.open()
+                    } else {
+                        sourceA.open()
+                    }
                 }
                 Side.NO_PREFERENCE -> {
-                    sourceA.open()
-                    sourceB.open()
+                    // Only reopen sourceA if we want something from it
+                    if (valueA == null) {
+                        sourceA.open()
+                    }
+                    // Only reopen sourceB if we want something from it
+                    if (valueB == null) {
+                        sourceB.open()
+                    }
                 }
             }
         }
