@@ -48,9 +48,10 @@ fun <A, B, R> match(
     label: String,
     a: NodeBuilder<A>,
     b: NodeBuilder<B>,
+    requireFirst: MatchNode.Side = MatchNode.Side.NO_PREFERENCE,
     combiner: (A, B) -> R,
 ): RegularNodeBuilder<MatchNode<A, B, R>, R> =
-    zip(a, b) { inputA, inputB, output -> MatchNode(label, inputA, inputB, output, combiner) }
+    zip(a, b) { inputA, inputB, output -> MatchNode(label, inputA, inputB, output, combiner, requireFirst) }
 
 context(_: GroupScope)
 fun <T> NodeBuilder<T>.thenQueue(

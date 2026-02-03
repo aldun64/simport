@@ -1,6 +1,7 @@
 package com.group7.compound
 
 import com.group7.dsl.*
+import com.group7.nodes.MatchNode.Side
 import com.group7.policies.queue.Token
 import com.group7.policies.queue.TokenQueuePolicy
 
@@ -17,7 +18,7 @@ class BoundedSubnetwork<InputT, OutputT>(
         val tokenBackEdge = newConnection<Token>()
         val tokenQueue = tokenBackEdge.thenQueue("Token Queue", TokenQueuePolicy(capacity))
 
-        match("Token Match", input, tokenQueue) { input, _ -> input }
+        match("Token Match", input, tokenQueue, Side.InputB) { input, _ -> input }
             .let { inner(it) }
             .thenSplit("Token Split") { output -> output to Token }
             .let { (outputs, tokens) ->
