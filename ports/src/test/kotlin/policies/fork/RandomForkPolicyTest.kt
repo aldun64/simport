@@ -2,7 +2,6 @@ package com.group7.policies.fork
 
 import com.group7.newChannel
 import com.group7.newChannels
-import com.group7.OutputChannel
 import com.group7.utils.NUM_CHANNELS
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
@@ -19,7 +18,9 @@ class RandomForkPolicyTest :
 
             val keepOpen = 6
             for (i in 0..<NUM_CHANNELS) {
-                if (i != keepOpen) { firstAvailablePolicy.onChannelClose(outChannels[i]) }
+                if (i != keepOpen) {
+                    firstAvailablePolicy.onChannelClose(outChannels[i])
+                }
             }
 
             firstAvailablePolicy.selectChannel(SENT_OBJ) shouldBe outChannels[keepOpen]
@@ -52,8 +53,6 @@ class RandomForkPolicyTest :
                 firstAvailablePolicy.onChannelClose(outChannels[i])
             }
 
-            shouldThrow<NoSuchElementException> {
-                firstAvailablePolicy.selectChannel(SENT_OBJ)
-            }
+            shouldThrow<NoSuchElementException> { firstAvailablePolicy.selectChannel(SENT_OBJ) }
         }
     })
