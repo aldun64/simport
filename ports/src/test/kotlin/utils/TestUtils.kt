@@ -1,5 +1,9 @@
 package com.group7.utils
 
+import com.group7.EventLog
+import com.group7.Scenario
+import com.group7.Simulator
+
 /** A collection of useful functions, objects, and classes to be used within Node Tests */
 internal data object TestVehicle
 
@@ -23,3 +27,6 @@ internal enum class VehicleTravelDirection {
     OUTBOUND,
     INBOUND,
 }
+
+// Required for fork policies, which need a simulator in context
+internal val mockSimulator = Simulator(EventLog.noop(), Scenario())
