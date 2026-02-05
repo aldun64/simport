@@ -17,6 +17,8 @@ internal data object TestLoadedVehicle
 
 internal const val NUM_VEHICLES = 100
 
+internal const val NUM_CHANNELS = 10
+
 internal enum class VehicleTravelDirection {
     OUTBOUND,
     INBOUND,

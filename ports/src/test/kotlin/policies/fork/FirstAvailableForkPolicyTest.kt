@@ -2,11 +2,11 @@ package com.group7.policies.fork
 
 import com.group7.newChannel
 import com.group7.newChannels
+import com.group7.utils.NUM_CHANNELS
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
-const val NUM_CHANNELS = 10
 const val SENT_OBJ = 42
 
 class FirstAvailableForkPolicyTest :
