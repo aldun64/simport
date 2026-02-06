@@ -1,30 +1,34 @@
 package com.group7.compound
 
+import com.group7.channels.ChannelType
 import com.group7.dsl.*
 import com.group7.policies.queue.Token
 import com.group7.policies.queue.TokenQueuePolicy
 import com.group7.properties.BoundedContainer
 import com.group7.properties.Container
-import com.group7.properties.Match
 
-class BoundedSubnetwork<InputT, OutputT>(
+class BoundedSubnetwork<
+    InputT,
+    OutputT,
+    InputChannelT : ChannelType<InputChannelT>,
+    OutputChannelT : ChannelType<OutputChannelT>,
+>(
     label: String,
     override val capacity: Int,
-    input: NodeBuilder<InputT>,
+    input: Connection<out InputT, InputChannelT>,
     inner:
         context(GroupScope)
-        (NodeBuilder<InputT>) -> NodeBuilder<OutputT>,
-    output: OutputRef<OutputT>,
-) : CompoundNode(label, listOf(output)), BoundedContainer {
+        (NodeBuilder<InputT, InputChannelT>) -> NodeBuilder<OutputT, OutputChannelT>,
+    output: OutputRef<OutputT, OutputChannelT>,
+) : CompoundNode(label, listOf(input), listOf(output)), BoundedContainer {
     private val tokens: Container
-    private val match: Match
 
     init {
-        val tokenBackEdge = newConnection<Token>()
+        val tokenBackEdge = newConnection<Token, _>(ChannelType.Push)
         val tokenQueue = tokenBackEdge.thenQueue("Token Queue", TokenQueuePolicy(capacity)).saveNode { tokens = it }
 
-        match("Token Match", input, tokenQueue) { input, _ -> input }
-            .saveNode { match = it }
+        input
+            .thenMatch("Token Match", tokenQueue) { input, _ -> input }
             .let { inner(it) }
             .thenSplit("Token Split") { output -> output to Token }
             .let { (outputs, tokens) ->
@@ -34,5 +38,5 @@ class BoundedSubnetwork<InputT, OutputT>(
     }
 
     override val occupants
-        get() = capacity - (tokens.occupants + if (match.hasRight) 1 else 0)
+        get() = capacity - tokens.occupants
 }
