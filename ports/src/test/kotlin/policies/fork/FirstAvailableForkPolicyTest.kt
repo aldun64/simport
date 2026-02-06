@@ -1,7 +1,7 @@
 package com.group7.policies.fork
 
-import com.group7.newChannel
-import com.group7.newChannels
+import com.group7.channels.newPushChannel
+import com.group7.channels.newPushChannels
 import com.group7.utils.NUM_CHANNELS
 import com.group7.utils.mockSimulator
 import io.kotest.assertions.throwables.shouldThrow
@@ -14,8 +14,8 @@ class FirstAvailableForkPolicyTest :
     FunSpec({
         with(mockSimulator) {
             test("FirstAvailableForkPolicy picks the first channel while it is open") {
-                val (_, inChannel) = newChannel<Int>()
-                val (outChannels, _) = newChannels<Int>(NUM_CHANNELS)
+                val (_, inChannel) = newPushChannel<Int>()
+                val (outChannels, _) = newPushChannels<Int>(NUM_CHANNELS)
                 val firstAvailablePolicy = FirstAvailableForkPolicy<Int>()
                 firstAvailablePolicy.initialize(inChannel, outChannels)
 
@@ -23,8 +23,8 @@ class FirstAvailableForkPolicyTest :
             }
 
             test("FirstAvailableForkPolicy picks the next channel when the previous closes") {
-                val (_, inChannel) = newChannel<Int>()
-                val (outChannels, _) = newChannels<Int>(NUM_CHANNELS)
+                val (_, inChannel) = newPushChannel<Int>()
+                val (outChannels, _) = newPushChannels<Int>(NUM_CHANNELS)
                 val firstAvailablePolicy = FirstAvailableForkPolicy<Int>()
                 firstAvailablePolicy.initialize(inChannel, outChannels)
 
@@ -37,8 +37,8 @@ class FirstAvailableForkPolicyTest :
             test(
                 "FirstAvailableForkPolicy picks the first channel again once onChannelOpen is called on the first channel"
             ) {
-                val (_, inChannel) = newChannel<Int>()
-                val (outChannels, _) = newChannels<Int>(NUM_CHANNELS)
+                val (_, inChannel) = newPushChannel<Int>()
+                val (outChannels, _) = newPushChannels<Int>(NUM_CHANNELS)
                 val firstAvailablePolicy = FirstAvailableForkPolicy<Int>()
                 firstAvailablePolicy.initialize(inChannel, outChannels)
 
@@ -52,8 +52,8 @@ class FirstAvailableForkPolicyTest :
             }
 
             test("FirstAvailableForkPolicy throws when all channels are closed") {
-                val (_, inChannel) = newChannel<Int>()
-                val (outChannels, _) = newChannels<Int>(NUM_CHANNELS)
+                val (_, inChannel) = newPushChannel<Int>()
+                val (outChannels, _) = newPushChannels<Int>(NUM_CHANNELS)
                 val firstAvailablePolicy = FirstAvailableForkPolicy<Int>()
                 firstAvailablePolicy.initialize(inChannel, outChannels)
 

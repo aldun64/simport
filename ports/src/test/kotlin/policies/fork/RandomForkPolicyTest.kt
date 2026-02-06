@@ -1,7 +1,7 @@
 package com.group7.policies.fork
 
-import com.group7.newChannel
-import com.group7.newChannels
+import com.group7.channels.newPushChannel
+import com.group7.channels.newPushChannels
 import com.group7.utils.NUM_CHANNELS
 import com.group7.utils.mockSimulator
 import io.kotest.assertions.throwables.shouldThrow
@@ -13,8 +13,8 @@ class RandomForkPolicyTest :
     FunSpec({
         with(mockSimulator) {
             test("RandomForkPolicy picks the only channel available when only one channel is open") {
-                val (_, inChannel) = newChannel<Int>()
-                val (outChannels, _) = newChannels<Int>(NUM_CHANNELS)
+                val (_, inChannel) = newPushChannel<Int>()
+                val (outChannels, _) = newPushChannels<Int>(NUM_CHANNELS)
                 val firstAvailablePolicy = FirstAvailableForkPolicy<Int>()
                 firstAvailablePolicy.initialize(inChannel, outChannels)
 
@@ -29,8 +29,8 @@ class RandomForkPolicyTest :
             }
 
             test("RandomForkPolicy always selects from open channels") {
-                val (_, inChannel) = newChannel<Int>()
-                val (outChannels, _) = newChannels<Int>(NUM_CHANNELS)
+                val (_, inChannel) = newPushChannel<Int>()
+                val (outChannels, _) = newPushChannels<Int>(NUM_CHANNELS)
                 val firstAvailablePolicy = FirstAvailableForkPolicy<Int>()
                 firstAvailablePolicy.initialize(inChannel, outChannels)
 
@@ -45,8 +45,8 @@ class RandomForkPolicyTest :
             }
 
             test("RandomForkPolicy throws when no channels are open") {
-                val (_, inChannel) = newChannel<Int>()
-                val (outChannels, _) = newChannels<Int>(NUM_CHANNELS)
+                val (_, inChannel) = newPushChannel<Int>()
+                val (outChannels, _) = newPushChannels<Int>(NUM_CHANNELS)
                 val firstAvailablePolicy = FirstAvailableForkPolicy<Int>()
                 firstAvailablePolicy.initialize(inChannel, outChannels)
 

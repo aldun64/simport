@@ -10,7 +10,7 @@ sealed class PriorityForkPolicy<T>(comparator: Comparator<Int>) : ForkPolicy<T> 
     private val destinationIndices = IdentityHashMap<PushOutputChannel<T>, Int>()
     private var bestOpenChannel: PushOutputChannel<T>? = null
 
-    override fun selectChannel(obj: T): OutputChannel<T> {
+    override fun selectChannel(obj: T): PushOutputChannel<T> {
         return bestOpenChannel ?: throw NoSuchElementException("No channels are open")
     }
 

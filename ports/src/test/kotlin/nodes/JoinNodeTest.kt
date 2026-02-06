@@ -5,7 +5,6 @@ import com.group7.channels.newPushChannel
 import com.group7.dsl.buildScenario
 import com.group7.dsl.thenJoin
 import com.group7.dsl.thenSink
-import com.group7.newChannel
 import com.group7.utils.DSLAddons.arrivalLanes
 import com.group7.utils.Presets
 import com.group7.utils.TestVehicle
