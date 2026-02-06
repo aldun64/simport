@@ -3,6 +3,7 @@ plugins {
     kotlin("plugin.power-assert")
     id("io.kotest")
     id("com.ncorti.ktfmt.gradle")
+    id("org.jetbrains.dokka")
 }
 
 group = "com.group7"
@@ -32,6 +33,9 @@ dependencies {
     testImplementation("io.kotest:kotest-framework-engine:$kotestVersion")
     testImplementation("io.kotest:kotest-assertions-core:$kotestVersion")
     testImplementation("io.kotest:kotest-runner-junit5:$kotestVersion")
+
+    // Dokka
+    implementation("org.jetbrains.dokka:dokka-gradle-plugin:1.9.20")
 }
 
 kotlin {
@@ -48,4 +52,14 @@ powerAssert { functions = listOf("io.kotest.matchers.shouldBe") }
 ktfmt {
     kotlinLangStyle()
     maxWidth = 120
+}
+
+dokka {
+    dokkaSourceSets.configureEach {
+        skipDeprecated.set(true)     // Skips deprecated API
+        reportUndocumented.set(true) // Reports if any public API are undocumented
+
+        jdkVersion.set(21)
+        moduleName.set(project.name)
+    }
 }
