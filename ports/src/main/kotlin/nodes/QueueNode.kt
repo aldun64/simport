@@ -5,6 +5,7 @@ import com.group7.Simulator
 import com.group7.channels.*
 import com.group7.policies.queue.FIFOQueuePolicy
 import com.group7.policies.queue.QueuePolicy
+import com.group7.properties.Container
 import com.group7.properties.Queue
 
 class QueueNode<T>(
@@ -29,15 +30,19 @@ class QueueNode<T>(
     override val occupants
         get() = policy.reportOccupancy()
 
-    context(_: Simulator)
+    context(sim: Simulator)
     private fun onArrive(obj: T) {
         policy.enqueue(obj)
+        sim.notifyMetricChange(this as Container, Container::occupants, occupants)
+
         destination.markReady()
     }
 
-    context(_: Simulator)
+    context(sim: Simulator)
     private fun emit(): T {
         val result = policy.dequeue()
+        sim.notifyMetricChange(this as Container, Container::occupants, occupants)
+
         if (policy.reportOccupancy() == 0) {
             destination.markNotReady()
         }

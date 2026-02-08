@@ -28,8 +28,9 @@ class BoundedSubnetworkTest :
                     .thenQueue("Outbound Queue")
                     .thenSink("Sink")
             }
-            val (qlog, startTime) = runSimulation(scenario, log = QueryLog())
+            val (qlog, startTime, sim) = runSimulationWithSimulator(scenario, log = QueryLog())
 
+            println(sim.logMetrics())
             val expectedList =
                 (1..numVehicles).map {
                     if (it <= subnetworkCapacity) {

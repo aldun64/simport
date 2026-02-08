@@ -3,6 +3,7 @@ package com.group7
 import com.group7.channels.PullInputChannel
 import com.group7.channels.PushOutputChannel
 import java.util.*
+import kotlin.reflect.KProperty1
 import kotlin.time.Duration
 import kotlin.time.Instant
 
@@ -15,6 +16,10 @@ sealed interface Simulator {
     fun nextStep()
 
     fun runFor(duration: Duration)
+
+    fun <O, TrackedT> notifyMetricChange(owner: O, property: KProperty1<O, TrackedT>, newValue: TrackedT)
+
+    fun logMetrics(): String
 
     fun log(message: () -> String)
 }
@@ -38,13 +43,15 @@ internal class SimulatorImpl(
     private val sampler: Sampler? = null,
 ) : Simulator {
     private val diary = PriorityQueue<Event>()
+    private val metricRegistry = MetricRegistry()
 
     override var currentTime = startTime
         private set
 
     init {
-        startNodes()
+        val nodes = startNodes()
         scheduleSampling()
+        metricRegistry.registerNodes(nodes)
     }
 
     override val isFinished
@@ -80,6 +87,14 @@ internal class SimulatorImpl(
         }
     }
 
+    override fun <O, TrackedT> notifyMetricChange(owner: O, property: KProperty1<O, TrackedT>, newValue: TrackedT) {
+        metricRegistry.notifyChange(owner, property, newValue)
+    }
+
+    override fun logMetrics(): String {
+        return metricRegistry.dumpMetrics()
+    }
+
     fun <T> notifySend(from: Node, to: Node, data: T) {
         log.log(currentTime) { "Sending $data from $from to $to" }
     }
@@ -106,7 +121,7 @@ internal class SimulatorImpl(
         log.log(currentTime, message)
     }
 
-    private fun startNodes() {
+    private fun startNodes(): Set<Node> {
         val stack = scenario.sources.toMutableList<Node>()
         val visited = stack.toMutableSet()
 
@@ -121,6 +136,8 @@ internal class SimulatorImpl(
                 }
             }
         }
+
+        return visited
     }
 }
 
