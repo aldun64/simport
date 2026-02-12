@@ -2,11 +2,7 @@ import androidx.compose.runtime.mutableStateOf
 import com.group7.Node
 import com.group7.NodeGroup
 import com.group7.Scenario
-import com.group7.channels.ChannelType
-import com.group7.channels.OutputChannel
-import com.group7.channels.isOpen
-import com.group7.channels.isPush
-import com.group7.channels.isReady
+import com.group7.channels.*
 import org.eclipse.elk.alg.layered.options.*
 import org.eclipse.elk.core.RecursiveGraphLayoutEngine
 import org.eclipse.elk.core.data.LayoutMetaDataService
@@ -87,6 +83,10 @@ class ScenarioLayout(scenario: Scenario) {
         return nodeGroups[nodeGroup]!!
     }
 
+    fun getNodeGroupFromElkNode(elkNode: ElkNode): NodeGroup? {
+        return elkNodeToSimulationNode[elkNode]
+    }
+
     private val simulationNodeToElkNode = buildMap {
         graphOfScenario.nodesOrderedByBFS.forEach { node ->
             val elkNode = ElkGraphUtil.createNode(getElkNodeFromNodeGroup(node.parent))
@@ -97,6 +97,9 @@ class ScenarioLayout(scenario: Scenario) {
         }
         putAll(nodeGroups)
     }
+
+    private val elkNodeToSimulationNode: Map<ElkNode, NodeGroup> =
+        simulationNodeToElkNode.entries.associate { (node, elkNode) -> elkNode to node }
 
     private val simulationEdgeToElkEdge = buildMap {
         for ((source, dest, channel) in graphOfScenario.edgesWithChannels) {

@@ -4,6 +4,7 @@ import com.group7.Node
 import com.group7.Simulator
 import com.group7.channels.*
 import com.group7.generators.DelayProvider
+import com.group7.properties.HasDelayProvider
 import com.group7.properties.Service
 
 class ServiceNode<T>(
@@ -11,8 +12,9 @@ class ServiceNode<T>(
     private val source: PushInputChannel<T>,
     private val destination: PushOutputChannel<T>,
     private val delayProvider: DelayProvider,
-) : Node(label, listOf(source), listOf(destination)), Service {
+) : Node(label, listOf(source), listOf(destination)), Service, HasDelayProvider {
 
+    override val getDelayProvider = delayProvider
     override var isServing = false
         private set
 

@@ -7,6 +7,7 @@ import com.group7.channels.onReceive
 import com.group7.channels.send
 import com.group7.generators.DelayProvider
 import com.group7.properties.Delay
+import com.group7.properties.HasDelayProvider
 
 /**
  * Takes in a vehicle, and sends it out through the designated destination output channel after some specified delay
@@ -17,7 +18,9 @@ class DelayNode<T>(
     source: PushInputChannel<T>,
     destination: PushOutputChannel<T>,
     delayProvider: DelayProvider,
-) : Node(label, listOf(source), listOf(destination)), Delay {
+) : Node(label, listOf(source), listOf(destination)), Delay, HasDelayProvider {
+
+    override val getDelayProvider: DelayProvider = delayProvider
 
     override var occupants = 0
         private set
