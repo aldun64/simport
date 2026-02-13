@@ -231,8 +231,10 @@ fun SimpleGraphViewer(elkGraph: ScenarioLayout) {
 
         // RIGHT: Detail panel
         if (selectedNode != null) {
-            Box(modifier = Modifier.width(280.dp).fillMaxHeight().padding(8.dp)) {
-                NodeDetailedView(elkNode = selectedNode!!, node = elkGraph.getNodeGroupFromElkNode(selectedNode!!))
+            Box(modifier = Modifier.width(280.dp).fillMaxHeight()) {
+                NodeDetailedView(elkNode = selectedNode!!, node = elkGraph.getNodeGroupFromElkNode(selectedNode!!)) {
+                    selectedNode = null
+                }
             }
         }
     }

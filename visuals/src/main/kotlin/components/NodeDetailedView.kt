@@ -1,66 +1,66 @@
 package components
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import DefaultColorPalette
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.group7.NodeGroup
-import com.group7.generators.*
 import com.group7.properties.Container
 import com.group7.properties.HasDelayProvider
 import com.group7.properties.HasGenerator
 import org.eclipse.elk.graph.ElkNode
 
 @Composable
-fun NodeDetailedView(elkNode: ElkNode, node: NodeGroup?) {
-    Surface(modifier = Modifier.fillMaxSize().padding(16.dp), tonalElevation = 4.dp) {
-        Column {
-            Text(text = elkNode.identifier ?: "Unnamed Node", style = MaterialTheme.typography.titleLarge)
+fun NodeDetailedView(elkNode: ElkNode, node: NodeGroup?, onClose: () -> Unit) {
+    Surface(modifier = Modifier.fillMaxSize(), tonalElevation = 4.dp) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
+                Text(text = elkNode.identifier ?: "Unnamed Node", style = MaterialTheme.typography.titleLarge)
 
-            if (node is Container) {
-                Text("Container Properties:", style = MaterialTheme.typography.titleSmall)
-
-                Text("Occupancy: ${node.occupants}")
-                Text("\n")
-            }
-
-            if (node is HasDelayProvider) {
-                Text("Delay Generation:", style = MaterialTheme.typography.titleSmall)
-
-                Text("Delay distribution: ${displayDistribution(node.getDelayProvider)}")
-                for ((k, v) in node.getDelayProvider.distributionParameters()) {
-                    Text("$k: $v")
+                if (node is Container) {
+                    DetailSection("Container Properties:") { Text("Occupancy: ${node.occupants}") }
                 }
-                Text("\n")
+
+                if (node is HasDelayProvider) {
+                    DetailSection("Delay Generation:") {
+                        Text("Delay distribution: ${node.getDelayProvider.displayName}")
+
+                        for ((k, v) in node.getDelayProvider.distributionParameters()) {
+                            Text("$k: $v")
+                        }
+                    }
+                }
+
+                if (node is HasGenerator) {
+                    DetailSection("Object Generation:") { Text("Generator type: ${node.getGenerator.displayName}") }
+                }
             }
 
-            if (node is HasGenerator) {
-                Text("Object Generation:", style = MaterialTheme.typography.titleSmall)
-
-                Text("Generator type: ${displayGeneratorType(node.getGenerator)}")
-                Text("\n")
-            }
+            Box(
+                modifier =
+                    Modifier.align(Alignment.TopEnd)
+                        .size(24.dp)
+                        .background(DefaultColorPalette.primaries._6)
+                        .clickable { onClose() }
+            )
         }
     }
 }
 
-fun displayDistribution(delayProvider: DelayProvider): String {
-    return when (delayProvider) {
-        is ExponentialDelayProvider -> "Exponential"
-        is FixedDelayProvider -> "Fixed"
-        is NoDelayProvider -> "Custom"
-    }
-}
+@Composable
+fun DetailSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier = Modifier.padding(bottom = 16.dp)) {
+        Text(text = title, style = MaterialTheme.typography.titleSmall)
 
-fun displayGeneratorType(generator: Generator<*>): String {
-    return when (generator) {
-        is ConstantGenerator<*> -> "Constant"
-        is AlternatingGenerator<*> -> "Alternating"
-        is SequenceGenerator<*> -> "Sequence"
+        Spacer(modifier = Modifier.height(4.dp))
+
+        content()
     }
 }
