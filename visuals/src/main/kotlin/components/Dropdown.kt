@@ -25,9 +25,9 @@ fun <T> Dropdown(
             readOnly = true,
             label = label,
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-            modifier = Modifier
-                .menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                .pointerHoverIcon(PointerIcon.Default, overrideDescendants = true),
+            modifier =
+                Modifier.menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                    .pointerHoverIcon(PointerIcon.Default, overrideDescendants = true),
         )
 
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

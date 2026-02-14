@@ -18,13 +18,7 @@ import kotlin.time.DurationUnit
 import kotlin.time.toDuration
 
 private val durationUnits =
-    listOf(
-        DurationUnit.MILLISECONDS,
-        DurationUnit.SECONDS,
-        DurationUnit.MINUTES,
-        DurationUnit.HOURS,
-        DurationUnit.DAYS,
-    )
+    listOf(DurationUnit.MILLISECONDS, DurationUnit.SECONDS, DurationUnit.MINUTES, DurationUnit.HOURS, DurationUnit.DAYS)
 
 @Composable
 fun DurationPicker(duration: Duration?, onDurationChange: (Duration?) -> Unit) {
