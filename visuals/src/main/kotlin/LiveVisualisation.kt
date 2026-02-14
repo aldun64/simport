@@ -3,7 +3,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Button
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -58,9 +58,10 @@ fun LiveVisualisation(scenario: Scenario) {
         }
 
         // Tab Row at the top
-        PrimaryTabRow(selectedTabIndex = selectedTab) {
+        SecondaryTabRow(selectedTabIndex = selectedTab) {
             Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("Graph Viewer") })
             Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("Metrics") })
+            Tab(selected = selectedTab == 2, onClick = { selectedTab = 2 }, text = { Text("Results Table") })
         }
 
         // Content area - takes remaining space
@@ -68,6 +69,7 @@ fun LiveVisualisation(scenario: Scenario) {
             when (selectedTab) {
                 0 -> SimpleGraphViewer(scenarioLayout)
                 1 -> SummaryVisualisation(persistentMapOf("Simulation" to metricsPanelState))
+                2 -> MetricsResultsTable(metricsPanelState)
             }
         }
 

@@ -17,6 +17,7 @@ import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toPersistentSet
+import utils.GLOBAL_NODE_LABEL
 import utils.assignNodeNames
 
 private val EmptyStateHeight = 300.dp
@@ -135,7 +136,7 @@ fun SummaryVisualisation(simulations: ImmutableMap<String, MetricsPanelState>) {
                 selected = selectedNodeLabel,
                 onSelected = { selectedNodeLabel = it },
                 label = { Text("Node") },
-                displayText = { it ?: "<no associated node>" },
+                displayText = { it ?: GLOBAL_NODE_LABEL },
             )
 
             if (allSimulationNames.size >= 2) {

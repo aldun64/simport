@@ -2,7 +2,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -12,13 +12,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.*
 import components.MetricsPanelState
+import components.MetricsResultsTable
 import components.SimpleGraphViewer
 import components.debugPanel
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 import kotlinx.collections.immutable.persistentMapOf
-
-private val formatter = DateTimeFormatter.ofPattern("HH:mm:ss.SSS yyyy-MM-dd").withZone(ZoneOffset.UTC)
 
 @Composable
 fun StaticVisualisation(metricsPanelState: MetricsPanelState) {
@@ -43,9 +40,10 @@ fun StaticVisualisation(metricsPanelState: MetricsPanelState) {
         }
 
         // Tab Row at the top
-        PrimaryTabRow(selectedTabIndex = selectedTab) {
+        SecondaryTabRow(selectedTabIndex = selectedTab) {
             Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("Graph Viewer") })
             Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("Metrics") })
+            Tab(selected = selectedTab == 2, onClick = { selectedTab = 2 }, text = { Text("Results Table") })
         }
 
         // Content area - takes remaining space
@@ -53,6 +51,7 @@ fun StaticVisualisation(metricsPanelState: MetricsPanelState) {
             when (selectedTab) {
                 0 -> SimpleGraphViewer(scenarioLayout)
                 1 -> SummaryVisualisation(persistentMapOf("Simulation" to metricsPanelState))
+                2 -> MetricsResultsTable(metricsPanelState)
             }
         }
     }
