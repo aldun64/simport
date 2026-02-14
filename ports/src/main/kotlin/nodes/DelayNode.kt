@@ -1,13 +1,14 @@
 package com.group7.nodes
 
+import com.group7.DisplayProperty
 import com.group7.Node
 import com.group7.channels.PushInputChannel
 import com.group7.channels.PushOutputChannel
 import com.group7.channels.onReceive
 import com.group7.channels.send
+import com.group7.display.DistributionProperty
 import com.group7.generators.DelayProvider
 import com.group7.properties.Delay
-import com.group7.properties.HasDelayProvider
 
 /**
  * Takes in a vehicle, and sends it out through the designated destination output channel after some specified delay
@@ -17,10 +18,8 @@ class DelayNode<T>(
     label: String,
     source: PushInputChannel<T>,
     destination: PushOutputChannel<T>,
-    delayProvider: DelayProvider,
-) : Node(label, listOf(source), listOf(destination)), Delay, HasDelayProvider {
-
-    override val getDelayProvider: DelayProvider = delayProvider
+    private val delayProvider: DelayProvider,
+) : Node(label, listOf(source), listOf(destination)), Delay {
 
     override var occupants = 0
         private set
@@ -33,5 +32,9 @@ class DelayNode<T>(
                 destination.send(it)
             }
         }
+    }
+
+    override fun properties(): List<DisplayProperty> {
+        return listOf(DistributionProperty("Travel Time", delayProvider))
     }
 }

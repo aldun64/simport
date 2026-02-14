@@ -1,13 +1,13 @@
 package com.group7.nodes
 
+import com.group7.DisplayProperty
 import com.group7.Simulator
 import com.group7.SourceNode
 import com.group7.channels.PushOutputChannel
 import com.group7.channels.send
-import com.group7.generators.DelayProvider
+import com.group7.display.DistributionProperty
+import com.group7.display.GeneratorProperty
 import com.group7.generators.Generator
-import com.group7.properties.HasDelayProvider
-import com.group7.properties.HasGenerator
 
 /**
  * Simulates connection to the outside world, generates based on some script (Generator) and sends this traffic
@@ -17,13 +17,7 @@ class ArrivalNode<OutputT>(
     label: String,
     private val destination: PushOutputChannel<OutputT>,
     private val generator: Generator<OutputT>,
-) : SourceNode(label, listOf(destination)), HasGenerator, HasDelayProvider {
-
-    override val getGenerator: Generator<OutputT>
-        get() = generator
-
-    override val getDelayProvider: DelayProvider
-        get() = generator.delayProvider
+) : SourceNode(label, listOf(destination)) {
 
     context(_: Simulator)
     override fun onStart() {
@@ -39,5 +33,9 @@ class ArrivalNode<OutputT>(
                 destination.send(obj)
             }
         }
+    }
+
+    override fun properties(): List<DisplayProperty> {
+        return listOf(GeneratorProperty("Arrival", generator), DistributionProperty("Arrival", generator.delayProvider))
     }
 }

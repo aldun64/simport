@@ -1,5 +1,6 @@
 package com.group7.compound
 
+import com.group7.DisplayProperty
 import com.group7.channels.ChannelType
 import com.group7.dsl.*
 import com.group7.policies.queue.Token
@@ -39,4 +40,8 @@ class BoundedSubnetwork<
 
     override val occupants
         get() = capacity - tokens.occupants
+
+    override fun properties(): List<DisplayProperty> {
+        return listOf() // TODO
+    }
 }

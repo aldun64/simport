@@ -1,5 +1,6 @@
 package com.group7.nodes
 
+import com.group7.DisplayProperty
 import com.group7.Simulator
 import com.group7.channels.*
 
@@ -31,5 +32,9 @@ class SplitNode<InputT, MainOutputT, SideOutputT, ChannelT : ChannelType<Channel
         val (main, side) = splitter(input)
         sideDestination.send(side)
         return main
+    }
+
+    override fun properties(): List<DisplayProperty> {
+        return listOf()
     }
 }

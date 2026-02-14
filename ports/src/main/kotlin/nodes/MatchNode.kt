@@ -1,5 +1,6 @@
 package com.group7.nodes
 
+import com.group7.DisplayProperty
 import com.group7.Simulator
 import com.group7.channels.*
 
@@ -28,4 +29,8 @@ class MatchNode<MainInputT, SideInputT, OutputT, ChannelT : ChannelType<ChannelT
 
     context(_: Simulator)
     override fun process(input: MainInputT) = combiner(input, sideSource.receive())
+
+    override fun properties(): List<DisplayProperty> {
+        return listOf()
+    }
 }

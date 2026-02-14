@@ -1,10 +1,11 @@
 package com.group7.nodes
 
+import com.group7.DisplayProperty
 import com.group7.Node
 import com.group7.Simulator
 import com.group7.channels.*
+import com.group7.display.DistributionProperty
 import com.group7.generators.DelayProvider
-import com.group7.properties.HasDelayProvider
 import com.group7.properties.Service
 
 class ServiceNode<T>(
@@ -12,9 +13,8 @@ class ServiceNode<T>(
     private val source: PushInputChannel<T>,
     private val destination: PushOutputChannel<T>,
     private val delayProvider: DelayProvider,
-) : Node(label, listOf(source), listOf(destination)), Service, HasDelayProvider {
+) : Node(label, listOf(source), listOf(destination)), Service {
 
-    override val getDelayProvider = delayProvider
     override var isServing = false
         private set
 
@@ -34,5 +34,9 @@ class ServiceNode<T>(
         isServing = false
         source.open()
         destination.send(obj)
+    }
+
+    override fun properties(): List<DisplayProperty> {
+        return listOf(DistributionProperty("Service Time", delayProvider))
     }
 }

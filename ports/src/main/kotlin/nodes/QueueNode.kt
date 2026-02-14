@@ -1,8 +1,10 @@
 package com.group7.nodes
 
+import com.group7.DisplayProperty
 import com.group7.Node
 import com.group7.Simulator
 import com.group7.channels.*
+import com.group7.display.QueuePolicyProperty
 import com.group7.policies.queue.FIFOQueuePolicy
 import com.group7.policies.queue.QueuePolicy
 import com.group7.properties.Queue
@@ -42,5 +44,9 @@ class QueueNode<T>(
             destination.markNotReady()
         }
         return result
+    }
+
+    override fun properties(): List<DisplayProperty> {
+        return listOf(QueuePolicyProperty("Queue", policy))
     }
 }

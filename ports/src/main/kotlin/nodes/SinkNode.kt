@@ -1,5 +1,6 @@
 package com.group7.nodes
 
+import com.group7.DisplayProperty
 import com.group7.Node
 import com.group7.channels.PushInputChannel
 import com.group7.channels.onReceive
@@ -17,5 +18,9 @@ class SinkNode<InputT>(label: String, source: PushInputChannel<InputT>) :
             results.compute(it) { _, count -> (count ?: 0) + 1 }
             occupants++
         }
+    }
+
+    override fun properties(): List<DisplayProperty> {
+        return listOf()
     }
 }

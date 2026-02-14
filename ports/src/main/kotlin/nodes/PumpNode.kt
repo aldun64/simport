@@ -1,5 +1,6 @@
 package com.group7.nodes
 
+import com.group7.DisplayProperty
 import com.group7.Node
 import com.group7.Simulator
 import com.group7.channels.*
@@ -32,5 +33,9 @@ class PumpNode<T>(
                 schedulePump()
             }
         }
+    }
+
+    override fun properties(): List<DisplayProperty> {
+        return listOf()
     }
 }
