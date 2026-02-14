@@ -6,8 +6,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.unit.dp
 import com.group7.metrics.MetricGroup
+import components.Dropdown
 import components.MetricsPanelState
 import components.SummaryChart
 import kotlinx.collections.immutable.ImmutableMap
@@ -18,6 +21,7 @@ import utils.assignNodeNames
 
 private val EmptyStateHeight = 300.dp
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun <T> MultiSelectDropdown(
     label: String,
@@ -29,10 +33,20 @@ private fun <T> MultiSelectDropdown(
 ) {
     var expanded by remember { mutableStateOf(false) }
 
-    Box(modifier = modifier) {
-        Button(onClick = { expanded = true }) { Text("$label (${selectedOptions.size})") }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            for (option in options) {
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }, modifier = modifier) {
+        OutlinedTextField(
+            value = "$label (${selectedOptions.size})",
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(label) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+            modifier =
+                Modifier.menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                    .pointerHoverIcon(PointerIcon.Default, overrideDescendants = true),
+        )
+
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEach { option ->
                 val isSelected = option in selectedOptions
                 DropdownMenuItem(
                     text = {
@@ -52,42 +66,6 @@ private fun <T> MultiSelectDropdown(
                                 selectedOptions.add(option)
                             }
                         onSelectionChange(newSelection)
-                    },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun NodeDropdown(
-    nodes: Iterable<String?>,
-    selectedNode: String?,
-    onNodeSelected: (String?) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Dropdown(nodes, selectedNode, onNodeSelected, modifier) { option -> Text(option ?: "<no associated node>") }
-}
-
-@Composable
-private fun <T> Dropdown(
-    options: Iterable<T>,
-    selected: T,
-    onSelected: (T) -> Unit,
-    modifier: Modifier = Modifier,
-    preview: @Composable (T) -> Unit = { Text(it?.toString() ?: "Select...") },
-) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Box(modifier = modifier) {
-        Button(onClick = { expanded = true }) { preview(selected) }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            for (option in options) {
-                DropdownMenuItem(
-                    text = { preview(option) },
-                    onClick = {
-                        onSelected(option)
-                        expanded = false
                     },
                 )
             }
@@ -144,15 +122,20 @@ fun SummaryVisualisation(simulations: ImmutableMap<String, MetricsPanelState>) {
             horizontalArrangement = Arrangement.spacedBy(Dimensions.spacingLg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Dropdown(options = metricIndex.keys, selected = selectedMetric, onSelected = { selectedMetric = it }) {
-                option ->
-                Text(option)
-            }
+            Dropdown(
+                options = metricIndex.keys,
+                selected = selectedMetric,
+                onSelected = { selectedMetric = it },
+                label = { Text("Metric") },
+            )
 
-            NodeDropdown(
-                nodes = metricIndex.getValue(selectedMetric).keys,
-                selectedNode = selectedNodeLabel,
-                onNodeSelected = { selectedNodeLabel = it },
+            // Node dropdown
+            Dropdown(
+                options = metricIndex.getValue(selectedMetric).keys,
+                selected = selectedNodeLabel,
+                onSelected = { selectedNodeLabel = it },
+                label = { Text("Node") },
+                displayText = { it ?: "<no associated node>" },
             )
 
             if (allSimulationNames.size >= 2) {
