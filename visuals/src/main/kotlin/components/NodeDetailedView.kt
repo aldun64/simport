@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.group7.DisplayProperty
 import com.group7.NodeGroup
+import com.group7.display.*
+import components.propertyViews.*
 import org.eclipse.elk.graph.ElkNode
 
 @Composable
@@ -38,12 +40,15 @@ fun NodeDetailedView(elkNode: ElkNode, node: NodeGroup?, onClose: () -> Unit) {
     }
 }
 
-// TODO
 @Composable
 fun PropertyDisplay(property: DisplayProperty) {
-    Column(modifier = Modifier.padding(bottom = 16.dp)) {
-        Text(text = property.toString(), style = MaterialTheme.typography.titleSmall)
-
-        Spacer(modifier = Modifier.height(4.dp))
+    Column(modifier = Modifier.padding(bottom = 12.dp)) {
+        when (property) {
+            is DistributionProperty -> DistributionPropertyView(property)
+            is GeneratorProperty<*> -> GeneratorPropertyView(property)
+            is NumericProperty -> NumericPropertyView(property)
+            is ForkPolicyProperty<*> -> ForkPolicyPropertyView(property)
+            is QueuePolicyProperty<*> -> QueuePolicyPropertyView(property)
+        }
     }
 }
