@@ -12,13 +12,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.*
 import components.MetricsPanelState
-import components.MetricsResultsTable
+import components.ResultsTablePage
 import components.SimpleGraphViewer
 import components.debugPanel
 import kotlinx.collections.immutable.persistentMapOf
 
 @Composable
-fun StaticVisualisation(metricsPanelState: MetricsPanelState) {
+fun StaticVisualisation(metricsPanelState: MetricsPanelState, simulationName: String = "Simulation") {
     val scenarioLayout = remember(metricsPanelState) { ScenarioLayout(metricsPanelState.scenario) }
 
     var selectedTab by remember { mutableStateOf(0) }
@@ -50,8 +50,8 @@ fun StaticVisualisation(metricsPanelState: MetricsPanelState) {
         Box(Modifier.weight(1f).clipToBounds()) {
             when (selectedTab) {
                 0 -> SimpleGraphViewer(scenarioLayout)
-                1 -> SummaryVisualisation(persistentMapOf("Simulation" to metricsPanelState))
-                2 -> MetricsResultsTable(metricsPanelState)
+                1 -> SummaryVisualisation(persistentMapOf(simulationName to metricsPanelState))
+                2 -> ResultsTablePage(persistentMapOf(simulationName to metricsPanelState), showToolbar = false)
             }
         }
     }

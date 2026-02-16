@@ -69,7 +69,7 @@ fun LiveVisualisation(scenario: Scenario) {
             when (selectedTab) {
                 0 -> SimpleGraphViewer(scenarioLayout)
                 1 -> SummaryVisualisation(persistentMapOf("Simulation" to metricsPanelState))
-                2 -> MetricsResultsTable(metricsPanelState)
+                2 -> ResultsTablePage(persistentMapOf("Simulation" to metricsPanelState), showToolbar = false)
             }
         }
 

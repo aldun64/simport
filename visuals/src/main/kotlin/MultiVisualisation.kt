@@ -1,10 +1,6 @@
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
@@ -13,7 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import components.MetricsPanelState
-import components.MetricsResultsTable
+import components.ResultsTablePage
 import kotlinx.collections.immutable.ImmutableMap
 
 /** MultiVisualisation displays multiple completed simulations. */
@@ -50,17 +46,7 @@ private fun SummarySubPage(simulations: ImmutableMap<String, MetricsPanelState>)
         Box(Modifier.weight(1f).clipToBounds()) {
             when (subTab) {
                 0 -> SummaryVisualisation(simulations)
-                1 ->
-                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Dimensions.spacingLg)) {
-                        for ((name, state) in simulations) {
-                            Text(
-                                text = name,
-                                style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier.padding(bottom = Dimensions.spacingSm),
-                            )
-                            MetricsResultsTable(state)
-                        }
-                    }
+                1 -> ResultsTablePage(simulations)
             }
         }
     }

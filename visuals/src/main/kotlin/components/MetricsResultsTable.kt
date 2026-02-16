@@ -12,49 +12,25 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import utils.GLOBAL_NODE_LABEL
-import utils.assignNodeNames
-
-private val fixedColumns = listOf("Metric", "Node")
 private const val FIXED_COLUMN_WEIGHT = 1.5f
 private const val VALUE_COLUMN_WEIGHT = 1f
 
-private data class MetricRow(val metricName: String, val nodeName: String, val values: List<String>)
+data class TableRow(val cells: List<String>)
 
-private fun formatValue(value: Double?): String = if (value == null || value.isNaN()) "-" else "%.4f".format(value)
+internal fun formatValue(value: Double?): String = if (value == null || value.isNaN()) "-" else "%.4f".format(value)
 
+/** Generic table renderer with pre-computed column headers and rows. */
 @Composable
-fun MetricsResultsTable(metricsPanelState: MetricsPanelState) {
-    val (columnHeaders, rows) =
-        remember(metricsPanelState, metricsPanelState.latestTimeSeen) {
-            val nodeNames = assignNodeNames(metricsPanelState.scenario)
-            val allGroups = metricsPanelState.metricGroups.values.flatten()
-
-            // Derive column headers from the first group's resultColumns (all groups share the same structure)
-            val valueColumns = allGroups.firstOrNull()?.resultColumns()?.map { it.first } ?: emptyList()
-            val rows =
-                allGroups.map { group ->
-                    val nodeName = group.associatedNode?.let { nodeNames[it] } ?: GLOBAL_NODE_LABEL
-                    val values =
-                        group.resultColumns().map { (_, metric) ->
-                            formatValue(metric?.let { metricsPanelState.getLatestValue(it) })
-                        }
-                    MetricRow(metricName = group.name, nodeName = nodeName, values = values)
-                }
-
-            (fixedColumns + valueColumns) to rows
-        }
-
+fun MetricsResultsTable(columnHeaders: List<String>, rows: List<TableRow>, fixedColumnCount: Int = 2) {
     val columnWeights =
-        List(columnHeaders.size) { i -> if (i < fixedColumns.size) FIXED_COLUMN_WEIGHT else VALUE_COLUMN_WEIGHT }
+        List(columnHeaders.size) { i -> if (i < fixedColumnCount) FIXED_COLUMN_WEIGHT else VALUE_COLUMN_WEIGHT }
     val colorScheme = MaterialTheme.colorScheme
 
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(Dimensions.spacingLg),
+        modifier = Modifier.fillMaxWidth().padding(vertical = Dimensions.spacingXs),
         shape = RoundedCornerShape(Dimensions.cardCornerRadius),
         tonalElevation = Dimensions.tonalElevation,
         shadowElevation = Dimensions.shadowElevation,
@@ -72,7 +48,7 @@ fun MetricsResultsTable(metricsPanelState: MetricsPanelState) {
                         modifier = Modifier.weight(columnWeights[i]),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        textAlign = if (i >= fixedColumns.size) TextAlign.End else TextAlign.Start,
+                        textAlign = if (i >= fixedColumnCount) TextAlign.End else TextAlign.Start,
                     )
                 }
             }
@@ -81,18 +57,17 @@ fun MetricsResultsTable(metricsPanelState: MetricsPanelState) {
             // Data rows
             rows.forEachIndexed { index, row ->
                 val bg = if (index % 2 == 0) colorScheme.surface else colorScheme.surfaceContainerLow
-                val allValues = listOf(row.metricName, row.nodeName) + row.values
                 Row(
                     Modifier.fillMaxWidth()
                         .background(bg)
                         .padding(vertical = Dimensions.spacingSm, horizontal = Dimensions.spacingSm)
                 ) {
-                    allValues.forEachIndexed { i, value ->
+                    row.cells.forEachIndexed { i, value ->
                         Text(
                             text = value,
                             modifier = Modifier.weight(columnWeights[i]),
                             style = MaterialTheme.typography.bodySmall,
-                            textAlign = if (i >= fixedColumns.size) TextAlign.End else TextAlign.Start,
+                            textAlign = if (i >= fixedColumnCount) TextAlign.End else TextAlign.Start,
                         )
                     }
                 }
