@@ -5,6 +5,7 @@ import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.rememberScrollbarAdapter
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
@@ -228,8 +229,9 @@ fun ResultsTablePage(simulations: ImmutableMap<String, MetricsPanelState>, showT
                                 }
                             }
                         }
-
-                        MetricsResultsTable(columnHeaders = section.columnHeaders, rows = section.rows)
+                        SelectionContainer {
+                            MetricsResultsTable(columnHeaders = section.columnHeaders, rows = section.rows)
+                        }
                     }
                 }
                 VerticalScrollbar(
