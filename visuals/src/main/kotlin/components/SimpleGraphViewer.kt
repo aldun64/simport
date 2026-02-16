@@ -9,10 +9,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,9 +25,11 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toSize
 import com.group7.channels.ChannelType
 import kotlin.math.atan2
 import org.eclipse.elk.graph.ElkEdge
@@ -95,7 +98,12 @@ fun DrawScope.drawArrowHead(
 }
 
 @Composable
-fun drawElkNodes(node: ElkNode, nodeMetrics: Map<ElkNode, MutableState<Metrics>>, onNodeClick: (ElkNode) -> Unit) {
+fun drawElkNodes(
+    node: ElkNode,
+    nodeMetrics: Map<ElkNode, MutableState<Metrics>>,
+    onNodeClick: (ElkNode) -> Unit = {},
+    isSelectMode: Boolean = false,
+) {
     Box(
         modifier =
             Modifier.wrapContentSize(unbounded = true)
@@ -103,7 +111,7 @@ fun drawElkNodes(node: ElkNode, nodeMetrics: Map<ElkNode, MutableState<Metrics>>
                 .requiredSize(node.width.dp, node.height.dp)
                 .background(Color.Transparent)
                 .border(1.dp, Color.Black)
-                .clickable { onNodeClick(node) },
+                .clickable(enabled = isSelectMode) { onNodeClick(node) },
         contentAlignment = Alignment.TopStart,
     ) {
         if (node.parent != null) {
@@ -131,7 +139,7 @@ fun drawElkNodes(node: ElkNode, nodeMetrics: Map<ElkNode, MutableState<Metrics>>
             }
         }
 
-        node.children.forEach { drawElkNodes(it, nodeMetrics, onNodeClick) }
+        node.children.forEach { drawElkNodes(it, nodeMetrics, onNodeClick, isSelectMode) }
     }
 }
 
@@ -188,52 +196,99 @@ fun SimpleGraphViewer(elkGraph: ScenarioLayout) {
     var viewOffset by remember { mutableStateOf(Offset.Zero) }
     var scale by remember { mutableStateOf(1f) }
     var selectedNode by remember { mutableStateOf<ElkNode?>(null) }
+    var isSelectMode by remember { mutableStateOf(false) }
+    var innerElementSize by remember { mutableStateOf(Size.Zero) }
+    var outerElementSize by remember { mutableStateOf(Size.Zero) }
 
-    Row(Modifier.fillMaxSize()) {
-        // LEFT: Graph area
-        Box(
-            modifier =
-                Modifier.weight(1f)
-                    .fillMaxSize()
-                    .scrollable(
-                        orientation = Orientation.Vertical,
-                        state =
-                            rememberScrollableState { delta ->
-                                val zoomFactor = (1 + delta * 0.005f)
-                                scale *= zoomFactor
-                                val scaleMaximum = 20f
-                                scale = scale.coerceIn(1 / scaleMaximum, scaleMaximum)
-                                viewOffset = Offset(viewOffset.x * zoomFactor, viewOffset.y * zoomFactor)
-                                delta // Return the delta to indicate scroll amount consumed
-                            },
-                    )
-                    .pointerInput(Unit) {
-                        // Pan the view with drag (mouse or touch)
-                        detectDragGestures { change, dragAmount ->
-                            change.consume() // mark event as handled
-                            viewOffset += Offset(dragAmount.x, dragAmount.y)
-                        }
-                    }
+    fun clampOffsetToKeepCanvasOnScreen() {
+        val visibilityPercentage = 0.20f
+        fun calcClampValues(innerSize: Float, outerSize: Float): ClosedFloatingPointRange<Float> =
+            if (scale * innerSize >= outerSize) {
+                val max = innerSize * scale / 2.0f - 2.0f * (visibilityPercentage - 0.5f) * outerSize / 2.0f
+                (-max)..(max)
+            } else {
+                val min = 2.0f * (visibilityPercentage - 0.5f) * (innerSize * scale / 2.0f) - outerSize / 2.0f
+                (min)..(-min)
+            }
+        val innerWidthWithPadding = innerElementSize.width + 10.0f
+        val xRange = calcClampValues(innerWidthWithPadding, outerElementSize.width)
+        val outerHeightWithPadding = innerElementSize.height + 10.0f
+        val yRange = calcClampValues(outerHeightWithPadding, outerElementSize.height)
+        viewOffset = Offset(viewOffset.x.coerceIn(xRange), viewOffset.y.coerceIn(yRange))
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        // Mode buttons
+        Row(
+            Modifier.fillMaxWidth().background(Color.LightGray).padding(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Box(
-                Modifier.wrapContentSize(unbounded = true)
-                    .graphicsLayer(
-                        translationX = viewOffset.x,
-                        translationY = viewOffset.y,
-                        scaleX = scale,
-                        scaleY = scale,
-                    )
-            ) {
-                Canvas(Modifier.matchParentSize()) { drawElkEdges(elkGraph.elkGraphRoot, elkGraph.edgeStatuses) }
-                drawElkNodes(elkGraph.elkGraphRoot, elkGraph.nodeMetrics) { node -> selectedNode = node }
+            Button(onClick = { isSelectMode = false }, modifier = Modifier.weight(1f)) {
+                Text(if (!isSelectMode) "✓ Drag Mode" else "Drag Mode")
+            }
+            Button(onClick = { isSelectMode = true }, modifier = Modifier.weight(1f)) {
+                Text(if (isSelectMode) "✓ Select Mode" else "Select Mode")
             }
         }
 
-        // RIGHT: Detail panel
-        if (selectedNode != null) {
-            Box(modifier = Modifier.width(280.dp).fillMaxHeight()) {
-                NodeDetailedView(elkNode = selectedNode!!, node = elkGraph.getNodeGroupFromElkNode(selectedNode!!)) {
-                    selectedNode = null
+        Row(Modifier.weight(1f).fillMaxWidth()) {
+            // Graph area
+            Box(
+                modifier =
+                    Modifier.weight(1f)
+                        .fillMaxHeight()
+                        .scrollable(
+                            orientation = Orientation.Vertical,
+                            state =
+                                rememberScrollableState { delta ->
+                                    val zoomFactor = (1 + delta * 0.005f)
+                                    scale *= zoomFactor
+                                    val scaleMaximum = 20f
+                                    scale = scale.coerceIn(1 / scaleMaximum, scaleMaximum)
+                                    viewOffset = Offset(viewOffset.x * zoomFactor, viewOffset.y * zoomFactor)
+                                    delta
+                                },
+                        )
+                        .pointerInput(Unit) {
+                            detectTransformGestures { _, pan, _, _ ->
+                                if (!isSelectMode) {
+                                    viewOffset = Offset(viewOffset.x + pan.x, viewOffset.y + pan.y)
+                                    clampOffsetToKeepCanvasOnScreen()
+                                }
+                            }
+                        }
+                        .background(Color.White)
+                        .onSizeChanged { size -> outerElementSize = size.toSize() }
+            ) {
+                Box(
+                    Modifier.wrapContentSize(unbounded = true)
+                        .onSizeChanged { size -> innerElementSize = size.toSize() }
+                        .graphicsLayer(
+                            translationX = viewOffset.x,
+                            translationY = viewOffset.y,
+                            scaleX = scale,
+                            scaleY = scale,
+                        )
+                ) {
+                    Canvas(Modifier.matchParentSize()) { drawElkEdges(elkGraph.elkGraphRoot, elkGraph.edgeStatuses) }
+                    drawElkNodes(
+                        elkGraph.elkGraphRoot,
+                        elkGraph.nodeMetrics,
+                        { node -> selectedNode = node },
+                        isSelectMode,
+                    )
+                }
+            }
+
+            // Detail panel
+            if (selectedNode != null) {
+                Box(modifier = Modifier.width(280.dp).fillMaxHeight()) {
+                    NodeDetailedView(
+                        elkNode = selectedNode!!,
+                        node = elkGraph.getNodeGroupFromElkNode(selectedNode!!),
+                    ) {
+                        selectedNode = null
+                    }
                 }
             }
         }

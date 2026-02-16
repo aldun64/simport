@@ -24,6 +24,7 @@ import components.*
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import kotlin.time.toJavaInstant
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.launch
 
 private val formatter = DateTimeFormatter.ofPattern("HH:mm:ss.SSS yyyy-MM-dd").withZone(ZoneOffset.UTC)
@@ -66,13 +67,13 @@ fun LiveVisualisation(scenario: Scenario) {
         Box(Modifier.weight(1f).clipToBounds()) {
             when (selectedTab) {
                 0 -> SimpleGraphViewer(scenarioLayout)
-                1 -> MetricsPanel(metricsPanelState)
+                1 -> SummaryVisualisation(persistentMapOf("Simulation" to metricsPanelState))
             }
         }
 
         // Playback controls at bottom - fixed height
         Row(
-            modifier = Modifier.fillMaxWidth().background(Color.White).border(1.dp, Color.Black),
+            modifier = Modifier.fillMaxWidth().background(Color.White).border(Dimensions.borderWidth, Color.Black),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Button(
