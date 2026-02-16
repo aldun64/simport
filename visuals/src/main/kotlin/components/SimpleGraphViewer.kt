@@ -13,6 +13,7 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -192,6 +193,18 @@ fun DrawScope.drawElkEdges(node: ElkNode, edgeStatuses: Map<ElkEdge, MutableStat
 }
 
 @Composable
+fun ModeButton(label: String, isActive: Boolean, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier.size(40.dp),
+        shape = CircleShape,
+        contentPadding = PaddingValues(0.dp),
+    ) {
+        Text(text = if (isActive) "✓" else label, fontSize = 14.sp)
+    }
+}
+
+@Composable
 fun SimpleGraphViewer(elkGraph: ScenarioLayout) {
     var viewOffset by remember { mutableStateOf(Offset.Zero) }
     var scale by remember { mutableStateOf(1f) }
@@ -218,19 +231,6 @@ fun SimpleGraphViewer(elkGraph: ScenarioLayout) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        // Mode buttons
-        Row(
-            Modifier.fillMaxWidth().background(Color.LightGray).padding(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Button(onClick = { isSelectMode = false }, modifier = Modifier.weight(1f)) {
-                Text(if (!isSelectMode) "✓ Drag Mode" else "Drag Mode")
-            }
-            Button(onClick = { isSelectMode = true }, modifier = Modifier.weight(1f)) {
-                Text(if (isSelectMode) "✓ Select Mode" else "Select Mode")
-            }
-        }
-
         Row(Modifier.weight(1f).fillMaxWidth()) {
             // Graph area
             Box(
@@ -277,6 +277,15 @@ fun SimpleGraphViewer(elkGraph: ScenarioLayout) {
                         { node -> selectedNode = node },
                         isSelectMode,
                     )
+                }
+
+                // Mode buttons overlay (top-left)
+                Row(
+                    modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    ModeButton("M", !isSelectMode, { isSelectMode = false })
+                    ModeButton("S", isSelectMode, { isSelectMode = true })
                 }
             }
 
