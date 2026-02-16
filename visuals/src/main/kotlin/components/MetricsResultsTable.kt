@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+
 private const val FIXED_COLUMN_WEIGHT = 1.5f
 private const val VALUE_COLUMN_WEIGHT = 1f
 

@@ -40,15 +40,20 @@ private fun buildFlatRows(simulations: ImmutableMap<String, MetricsPanelState>):
                 simName = simName,
                 metricName = group.name,
                 nodeName = group.associatedNode?.let { nodeNames[it] } ?: GLOBAL_NODE_LABEL,
-                values = group.resultColumns().map { (_, metric) -> formatValue(metric?.let { state.getLatestValue(it) }) },
+                values =
+                    group.resultColumns().map { (_, metric) -> formatValue(metric?.let { state.getLatestValue(it) }) },
             )
         }
     }
 
-private fun buildSections(simulations: ImmutableMap<String, MetricsPanelState>, grouping: ResultsGrouping): List<TableSection> {
+private fun buildSections(
+    simulations: ImmutableMap<String, MetricsPanelState>,
+    grouping: ResultsGrouping,
+): List<TableSection> {
     val valueCols =
-        simulations.values.firstOrNull()?.metricGroups?.values?.flatten()?.firstOrNull()?.resultColumns()?.map { it.first }
-            ?: return emptyList()
+        simulations.values.firstOrNull()?.metricGroups?.values?.flatten()?.firstOrNull()?.resultColumns()?.map {
+            it.first
+        } ?: return emptyList()
 
     val flatRows = buildFlatRows(simulations)
 
@@ -142,10 +147,7 @@ fun ResultsTablePage(simulations: ImmutableMap<String, MetricsPanelState>, showT
     var grouping by remember { mutableStateOf(ResultsGrouping.SIMULATION) }
 
     val timeKeys = simulations.values.map { it.latestTimeSeen }
-    val sections =
-        remember(simulations, grouping, timeKeys) {
-            buildSections(simulations, grouping)
-        }
+    val sections = remember(simulations, grouping, timeKeys) { buildSections(simulations, grouping) }
 
     val scrollState = rememberScrollState()
     val snackbarHostState = remember { SnackbarHostState() }
