@@ -35,7 +35,7 @@ data class TableSection(
     val title: String,
     val columnHeaders: List<String>,
     val rows: List<TableRow>,
-    val fixedColumnCount: Int = 2,
+    val fixedColumnCount: Int,
 )
 
 private data class FlatRow(
@@ -106,7 +106,7 @@ private fun buildSections(
         }
     }
 
-    val grouped = flatRows.groupByTo(linkedMapOf()) { groupKey(it) }
+    val grouped = flatRows.groupByTo(mutableMapOf()) { groupKey(it) }
 
     return grouped.map { (title, rows) ->
         TableSection(
@@ -164,8 +164,8 @@ private fun exportCsvFile(csvContent: String, suggestedFileName: String) {
         }
     if (chooser.showSaveDialog(null) == JFileChooser.APPROVE_OPTION) {
         var file = chooser.selectedFile
-        if (!file.name.endsWith(".csv")) {
-            file = File(file.absolutePath + ".csv")
+        if (file.extension.isEmpty()) {
+            file = File(file.parent, file.name + ".csv")
         }
         file.writeText(csvContent)
     }

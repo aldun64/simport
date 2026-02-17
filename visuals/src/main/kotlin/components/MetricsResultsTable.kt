@@ -31,7 +31,12 @@ private fun CellContent(cell: TableCell, textAlign: TextAlign) {
             TextAlign.Center -> Alignment.Center
             else -> Alignment.CenterStart
         }
-    val textContent = @Composable { Text(text = cell.value, style = MaterialTheme.typography.bodySmall) }
+
+    @Composable
+    fun TextContent() {
+        Text(text = cell.value, style = MaterialTheme.typography.bodySmall)
+    }
+
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = contentAlignment) {
         if (cell.tooltip != null) {
             TooltipBox(
@@ -39,10 +44,10 @@ private fun CellContent(cell: TableCell, textAlign: TextAlign) {
                 tooltip = { PlainTooltip { Text(cell.tooltip) } },
                 state = rememberTooltipState(),
             ) {
-                textContent()
+                TextContent()
             }
         } else {
-            textContent()
+            TextContent()
         }
     }
 }
@@ -80,19 +85,19 @@ fun MetricsResultsTable(columnHeaders: List<String>, rows: List<TableRow>, fixed
             HorizontalDivider()
 
             // Data rows
-            rows.forEachIndexed { index, row ->
-                val bg = if (index % 2 == 0) colorScheme.surface else colorScheme.surfaceContainerLow
+            rows.forEachIndexed { rowIndex, row ->
+                val bg = if (rowIndex % 2 == 0) colorScheme.surface else colorScheme.surfaceContainerLow
                 Row(
                     Modifier.fillMaxWidth()
                         .background(bg)
                         .padding(vertical = Dimensions.spacingSm, horizontal = Dimensions.spacingSm)
                 ) {
-                    row.cells.forEachIndexed { i, cell ->
-                        val align = if (i >= fixedColumnCount) TextAlign.End else TextAlign.Start
-                        Box(Modifier.weight(columnWeights[i])) { CellContent(cell = cell, textAlign = align) }
+                    row.cells.forEachIndexed { colIndex, cell ->
+                        val align = if (colIndex >= fixedColumnCount) TextAlign.End else TextAlign.Start
+                        Box(Modifier.weight(columnWeights[colIndex])) { CellContent(cell = cell, textAlign = align) }
                     }
                 }
-                if (index < rows.lastIndex) {
+                if (rowIndex < rows.lastIndex) {
                     HorizontalDivider(color = colorScheme.outlineVariant)
                 }
             }
