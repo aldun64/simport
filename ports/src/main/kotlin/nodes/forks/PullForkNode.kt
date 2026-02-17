@@ -1,5 +1,6 @@
 package com.group7.nodes.forks
 
+import com.group7.DisplayProperty
 import com.group7.Node
 import com.group7.channels.*
 
@@ -13,5 +14,9 @@ class PullForkNode<T>(
         source.whenNotReady { destinations.forEach { it.markNotReady() } }
 
         destinations.forEach { it.onPull { source.receive() } }
+    }
+
+    override fun properties(): List<DisplayProperty> {
+        return emptyList()
     }
 }

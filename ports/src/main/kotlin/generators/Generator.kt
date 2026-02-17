@@ -8,27 +8,28 @@ sealed interface Generator<out T> : Iterator<Pair<T, Duration>>, HasDisplayName 
     val delayProvider: DelayProvider
 }
 
-class ConstantGenerator<T>(private val value: T, override val delayProvider: DelayProvider) : Generator<T> {
+class ConstantGenerator<T>(private val factory: () -> T, override val delayProvider: DelayProvider) : Generator<T> {
 
     override fun hasNext(): Boolean = true
 
-    override fun next(): Pair<T, Duration> = value to delayProvider.nextDelay()
+    override fun next(): Pair<T, Duration> = factory() to delayProvider.nextDelay()
 
     override val displayName: String = "Constant"
 }
 
-class AlternatingGenerator<T>(private val values: List<T>, override val delayProvider: DelayProvider) : Generator<T> {
+class AlternatingGenerator<T>(private val factories: List<() -> T>, override val delayProvider: DelayProvider) :
+    Generator<T> {
 
     private var index: Int = 0
 
     init {
-        require(values.isNotEmpty())
+        require(factories.isNotEmpty())
     }
 
     override fun hasNext(): Boolean = true
 
     override fun next(): Pair<T, Duration> {
-        return (values[index] to delayProvider.nextDelay()).also { index = (index + 1) % values.size }
+        return (factories[index]() to delayProvider.nextDelay()).also { index = (index + 1) % factories.size }
     }
 
     override val displayName: String = "Alternating"
@@ -49,9 +50,10 @@ class SequenceGenerator<T>(sequence: Sequence<Pair<T, Duration>>) : Generator<T>
 }
 
 object Generators {
-    fun <T> constant(obj: T, delayProvider: DelayProvider): Generator<T> = ConstantGenerator(obj, delayProvider)
+    fun <T> constant(factory: () -> T, delayProvider: DelayProvider): Generator<T> =
+        ConstantGenerator(factory, delayProvider)
 
-    fun <T> alternating(vararg objs: T, delayProvider: DelayProvider): Generator<T> =
+    fun <T> alternating(vararg objs: () -> T, delayProvider: DelayProvider): Generator<T> =
         AlternatingGenerator(objs.toList(), delayProvider)
 }
 

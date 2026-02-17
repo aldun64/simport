@@ -1,5 +1,6 @@
 package com.group7.nodes.joins
 
+import com.group7.DisplayProperty
 import com.group7.Node
 import com.group7.Simulator
 import com.group7.channels.PullInputChannel
@@ -28,5 +29,9 @@ class PullJoinNode<T>(
     context(_: Simulator)
     private fun takeFromSource(): T {
         return policy.selectChannel().receive()
+    }
+
+    override fun properties(): List<DisplayProperty> {
+        return emptyList()
     }
 }
