@@ -1,9 +1,11 @@
 package com.group7.nodes
 
+import com.group7.DisplayProperty
 import com.group7.channels.PushInputChannel
 import com.group7.channels.PushOutputChannel
 import com.group7.channels.onReceive
 import com.group7.channels.send
+import com.group7.display.DistributionProperty
 import com.group7.generators.DelayProvider
 import com.group7.properties.Delay
 
@@ -15,7 +17,7 @@ class DelayNode<T>(
     label: String,
     source: PushInputChannel<T>,
     destination: PushOutputChannel<T>,
-    delayProvider: DelayProvider,
+    private val delayProvider: DelayProvider,
 ) : ContainerNode<T>(label, listOf(source), listOf(destination)), Delay<T> {
 
     override var occupants = 0
@@ -31,5 +33,9 @@ class DelayNode<T>(
                 destination.send(obj)
             }
         }
+    }
+
+    override fun properties(): List<DisplayProperty> {
+        return listOf(DistributionProperty("Travel Time", delayProvider))
     }
 }

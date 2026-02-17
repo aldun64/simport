@@ -1,5 +1,6 @@
 package com.group7.nodes
 
+import com.group7.DisplayProperty
 import com.group7.Node
 import com.group7.Simulator
 import com.group7.channels.InputChannel
@@ -18,5 +19,9 @@ class DeadEndNode<InputT>(label: String, private val inputChannel: InputChannel<
         if (inputChannel.isPush()) {
             inputChannel.close()
         }
+    }
+
+    override fun properties(): List<DisplayProperty> {
+        return listOf()
     }
 }

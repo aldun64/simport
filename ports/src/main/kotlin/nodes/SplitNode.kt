@@ -1,5 +1,6 @@
 package com.group7.nodes
 
+import com.group7.DisplayProperty
 import com.group7.Simulator
 import com.group7.channels.*
 import com.group7.properties.Split
@@ -48,5 +49,9 @@ class SplitNode<InputT, MainOutputT, SideOutputT, ChannelT : ChannelType<Channel
             (InputT, MainOutputT, SideOutputT) -> Unit
     ) {
         splitCallback = splitCallback.andThen(callback)
+    }
+
+    override fun properties(): List<DisplayProperty> {
+        return listOf()
     }
 }

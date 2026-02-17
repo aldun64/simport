@@ -2,6 +2,10 @@ package com.group7.properties
 
 import com.group7.Simulator
 
+interface HasDisplayName {
+    val displayName: String
+}
+
 interface Container<out T> {
     val occupants: Int
 

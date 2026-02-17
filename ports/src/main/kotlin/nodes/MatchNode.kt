@@ -1,5 +1,6 @@
 package com.group7.nodes
 
+import com.group7.DisplayProperty
 import com.group7.Simulator
 import com.group7.channels.*
 import com.group7.properties.Match
@@ -48,5 +49,9 @@ class MatchNode<MainInputT, SideInputT, OutputT, ChannelT : ChannelType<ChannelT
             (MainInputT, SideInputT, OutputT) -> Unit
     ) {
         matchCallback = matchCallback.andThen(callback)
+    }
+
+    override fun properties(): List<DisplayProperty> {
+        return listOf()
     }
 }
