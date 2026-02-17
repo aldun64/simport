@@ -2,16 +2,11 @@ package components
 
 import Dimensions
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -19,9 +14,38 @@ import androidx.compose.ui.text.style.TextAlign
 private const val FIXED_COLUMN_WEIGHT = 1.5f
 private const val VALUE_COLUMN_WEIGHT = 1f
 
-data class TableRow(val cells: List<String>)
+/** A single cell in a [TableRow], with an optional hover tooltip. */
+data class TableCell(val value: String, val tooltip: String? = null)
 
-internal fun formatValue(value: Double?): String = if (value == null || value.isNaN()) "-" else "%.4f".format(value)
+data class TableRow(val cells: List<TableCell>)
+
+/** Simple text cell with no tooltip. */
+internal fun textCell(value: String) = TableCell(value)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CellContent(cell: TableCell, textAlign: TextAlign) {
+    val contentAlignment =
+        when (textAlign) {
+            TextAlign.End -> Alignment.CenterEnd
+            TextAlign.Center -> Alignment.Center
+            else -> Alignment.CenterStart
+        }
+    val textContent = @Composable { Text(text = cell.value, style = MaterialTheme.typography.bodySmall) }
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = contentAlignment) {
+        if (cell.tooltip != null) {
+            TooltipBox(
+                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                tooltip = { PlainTooltip { Text(cell.tooltip) } },
+                state = rememberTooltipState(),
+            ) {
+                textContent()
+            }
+        } else {
+            textContent()
+        }
+    }
+}
 
 /** Generic table renderer with pre-computed column headers and rows. */
 @Composable
@@ -63,13 +87,9 @@ fun MetricsResultsTable(columnHeaders: List<String>, rows: List<TableRow>, fixed
                         .background(bg)
                         .padding(vertical = Dimensions.spacingSm, horizontal = Dimensions.spacingSm)
                 ) {
-                    row.cells.forEachIndexed { i, value ->
-                        Text(
-                            text = value,
-                            modifier = Modifier.weight(columnWeights[i]),
-                            style = MaterialTheme.typography.bodySmall,
-                            textAlign = if (i >= fixedColumnCount) TextAlign.End else TextAlign.Start,
-                        )
+                    row.cells.forEachIndexed { i, cell ->
+                        val align = if (i >= fixedColumnCount) TextAlign.End else TextAlign.Start
+                        Box(Modifier.weight(columnWeights[i])) { CellContent(cell = cell, textAlign = align) }
                     }
                 }
                 if (index < rows.lastIndex) {

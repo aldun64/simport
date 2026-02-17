@@ -17,14 +17,21 @@ fun <T> Dropdown(
     displayText: (T) -> String = { it?.toString() ?: "Select..." },
 ) {
     var expanded by remember { mutableStateOf(false) }
-
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }, modifier = modifier) {
         OutlinedTextField(
             value = displayText(selected),
             onValueChange = {},
             readOnly = true,
+            enabled = false,
             label = label,
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+            colors =
+                OutlinedTextFieldDefaults.colors(
+                    disabledTextColor = MaterialTheme.colorScheme.onSurface,
+                    disabledBorderColor = MaterialTheme.colorScheme.outline,
+                    disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
             modifier =
                 Modifier.menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                     .pointerHoverIcon(PointerIcon.Default, overrideDescendants = true),

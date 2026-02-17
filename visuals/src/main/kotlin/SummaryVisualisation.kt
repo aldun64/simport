@@ -39,8 +39,16 @@ private fun <T> MultiSelectDropdown(
             value = "$label (${selectedOptions.size})",
             onValueChange = {},
             readOnly = true,
+            enabled = false,
             label = { Text(label) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+            colors =
+                OutlinedTextFieldDefaults.colors(
+                    disabledTextColor = MaterialTheme.colorScheme.onSurface,
+                    disabledBorderColor = MaterialTheme.colorScheme.outline,
+                    disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
             modifier =
                 Modifier.menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                     .pointerHoverIcon(PointerIcon.Default, overrideDescendants = true),

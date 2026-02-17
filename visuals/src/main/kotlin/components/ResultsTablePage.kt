@@ -14,6 +14,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
 import java.io.File
@@ -29,9 +31,21 @@ enum class ResultsGrouping(val label: String) {
     METRIC("Metric"),
 }
 
-data class TableSection(val title: String, val columnHeaders: List<String>, val rows: List<TableRow>)
+private const val NO_VALUE_PLACEHOLDER = "-"
 
-private data class FlatRow(val simName: String, val metricName: String, val nodeName: String, val values: List<String>)
+data class TableSection(
+    val title: String,
+    val columnHeaders: List<String>,
+    val rows: List<TableRow>,
+    val fixedColumnCount: Int = 2,
+)
+
+private data class FlatRow(
+    val simName: String,
+    val metricName: String,
+    val nodeName: String,
+    val valueCells: List<TableCell>,
+)
 
 private fun buildFlatRows(simulations: ImmutableMap<String, MetricsPanelState>): List<FlatRow> =
     simulations.flatMap { (simName, state) ->
@@ -41,8 +55,18 @@ private fun buildFlatRows(simulations: ImmutableMap<String, MetricsPanelState>):
                 simName = simName,
                 metricName = group.name,
                 nodeName = group.associatedNode?.let { nodeNames[it] } ?: GLOBAL_NODE_LABEL,
-                values =
-                    group.resultColumns().map { (_, metric) -> formatValue(metric?.let { state.getLatestValue(it) }) },
+                valueCells =
+                    // Format a metric value, returning a [TableCell] with an appropriate tooltip when no val
+                    group.resultColumns().map { (_, metric) ->
+                        val toolTipText =
+                            if (metric === group.raw) "Sample never triggered" else "Convergence not yet reached"
+                        val metricVal = metric?.let { state.getLatestValue(it) }
+                        if (metricVal == null || metricVal.isNaN()) {
+                            return@map TableCell(NO_VALUE_PLACEHOLDER, toolTipText)
+                        } else {
+                            return@map TableCell("%.4f".format(metricVal))
+                        }
+                    },
             )
         }
     }
@@ -50,6 +74,7 @@ private fun buildFlatRows(simulations: ImmutableMap<String, MetricsPanelState>):
 private fun buildSections(
     simulations: ImmutableMap<String, MetricsPanelState>,
     grouping: ResultsGrouping,
+    splitByNode: Boolean,
 ): List<TableSection> {
     val valueCols =
         simulations.values.firstOrNull()?.metricGroups?.values?.flatten()?.firstOrNull()?.resultColumns()?.map {
@@ -60,17 +85,26 @@ private fun buildSections(
 
     val groupKey: (FlatRow) -> String
     val leadingHeaders: List<String>
-    val leadingCells: (FlatRow) -> List<String>
-    when (grouping) {
-        ResultsGrouping.SIMULATION -> {
+    val leadingCells: (FlatRow) -> List<TableCell>
+    val fixedColumnCount: Int
+    when {
+        grouping == ResultsGrouping.SIMULATION -> {
             groupKey = FlatRow::simName
             leadingHeaders = listOf("Metric", "Node")
-            leadingCells = { listOf(it.metricName, it.nodeName) }
+            leadingCells = { listOf(textCell(it.metricName), textCell(it.nodeName)) }
+            fixedColumnCount = 2
         }
-        ResultsGrouping.METRIC -> {
+        splitByNode -> {
+            groupKey = { "${it.metricName} \u2014 ${it.nodeName}" }
+            leadingHeaders = listOf("Simulation")
+            leadingCells = { listOf(textCell(it.simName)) }
+            fixedColumnCount = 1
+        }
+        else -> {
             groupKey = FlatRow::metricName
             leadingHeaders = listOf("Simulation", "Node")
-            leadingCells = { listOf(it.simName, it.nodeName) }
+            leadingCells = { listOf(textCell(it.simName), textCell(it.nodeName)) }
+            fixedColumnCount = 2
         }
     }
 
@@ -80,7 +114,8 @@ private fun buildSections(
         TableSection(
             title = title,
             columnHeaders = leadingHeaders + valueCols,
-            rows = rows.map { TableRow(cells = leadingCells(it) + it.values) },
+            rows = rows.sortedBy { it.nodeName }.map { TableRow(cells = leadingCells(it) + it.valueCells) },
+            fixedColumnCount = fixedColumnCount,
         )
     }
 }
@@ -97,7 +132,7 @@ private fun csvEscape(value: String): String =
 private fun sectionToCsv(section: TableSection): String = buildString {
     appendLine(section.columnHeaders.joinToString(",") { csvEscape(it) })
     for (row in section.rows) {
-        appendLine(row.cells.joinToString(",") { csvEscape(it) })
+        appendLine(row.cells.joinToString(",") { csvEscape(it.value) })
     }
 }
 
@@ -111,8 +146,8 @@ private fun allSectionsToCsv(sections: List<TableSection>, grouping: ResultsGrou
         appendLine(allHeaders.joinToString(",") { csvEscape(it) })
         for (section in sections) {
             for (row in section.rows) {
-                val allCells = listOf(section.title) + row.cells
-                appendLine(allCells.joinToString(",") { csvEscape(it) })
+                val allValues = listOf(section.title) + row.cells.map { it.value }
+                appendLine(allValues.joinToString(",") { csvEscape(it) })
             }
         }
     }
@@ -146,9 +181,11 @@ private fun exportCsvFile(csvContent: String, suggestedFileName: String) {
 @Composable
 fun ResultsTablePage(simulations: ImmutableMap<String, MetricsPanelState>, showToolbar: Boolean = true) {
     var grouping by remember { mutableStateOf(ResultsGrouping.SIMULATION) }
+    var splitByNode by remember { mutableStateOf(true) }
 
     val timeKeys = simulations.values.map { it.latestTimeSeen }
-    val sections = remember(simulations, grouping, timeKeys) { buildSections(simulations, grouping) }
+    val sections =
+        remember(simulations, grouping, splitByNode, timeKeys) { buildSections(simulations, grouping, splitByNode) }
 
     val scrollState = rememberScrollState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -165,13 +202,29 @@ fun ResultsTablePage(simulations: ImmutableMap<String, MetricsPanelState>, showT
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Dropdown(
-                        options = ResultsGrouping.entries,
-                        selected = grouping,
-                        onSelected = { grouping = it },
-                        label = { Text("Group by") },
-                        displayText = { it.label },
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Dimensions.spacingSm),
+                    ) {
+                        Dropdown(
+                            options = ResultsGrouping.entries,
+                            selected = grouping,
+                            onSelected = { grouping = it },
+                            label = { Text("Group by") },
+                            displayText = { it.label },
+                        )
+
+                        if (grouping == ResultsGrouping.METRIC) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Split by node", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                                Switch(
+                                    checked = splitByNode,
+                                    onCheckedChange = { splitByNode = it },
+                                    modifier = Modifier.scale(0.6f),
+                                )
+                            }
+                        }
+                    }
 
                     TextButton(onClick = { exportCsvFile(allSectionsToCsv(sections, grouping), "results.csv") }) {
                         Icon(Icons.Default.FileDownload, contentDescription = "Export all to CSV")
@@ -230,7 +283,11 @@ fun ResultsTablePage(simulations: ImmutableMap<String, MetricsPanelState>, showT
                             }
                         }
                         SelectionContainer {
-                            MetricsResultsTable(columnHeaders = section.columnHeaders, rows = section.rows)
+                            MetricsResultsTable(
+                                columnHeaders = section.columnHeaders,
+                                rows = section.rows,
+                                fixedColumnCount = section.fixedColumnCount,
+                            )
                         }
                     }
                 }
