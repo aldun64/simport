@@ -7,25 +7,24 @@ import ScenarioLayout
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextAlign
@@ -40,10 +39,9 @@ import org.eclipse.elk.graph.ElkNode
 fun DrawScope.drawArrowHead(
     end: Offset,
     angleDegrees: Float,
-    width: Float,
-    height: Float,
-    color: Color,
-    backgroundColor: Color,
+    width: Float = 6f,
+    height: Float = 10f,
+    color: Color = Color.Black,
     channelType: ChannelType<*>,
 ) {
     when (channelType) {
@@ -54,7 +52,8 @@ fun DrawScope.drawArrowHead(
                 // offset the circle so that it ends slightly before the box, making the shape of a hand
                 val circleCenter = Offset(end.x - width - 2.0f, end.y)
 
-                fun drawTwoThirdsArc(color: Color, arcDiameter: Float) {
+                run {
+                    val arcDiameter = (ringThickness * 4) * 2
                     val arcSize = Size(arcDiameter - ringThickness, arcDiameter - ringThickness)
                     drawArc(
                         brush = SolidColor(color),
@@ -66,9 +65,19 @@ fun DrawScope.drawArrowHead(
                         style = Stroke(width = ringThickness, cap = StrokeCap.Butt),
                     )
                 }
-                drawTwoThirdsArc(color, (ringThickness * 4) * 2)
-                drawTwoThirdsArc(backgroundColor, (ringThickness * 3) * 2)
-
+                run {
+                    val arcDiameter = (ringThickness * 3) * 2
+                    val arcSize = Size(arcDiameter - ringThickness, arcDiameter - ringThickness)
+                    drawArc(
+                        brush = SolidColor(Color.White),
+                        startAngle = -120f,
+                        sweepAngle = 240f,
+                        useCenter = false,
+                        topLeft = circleCenter - Offset(arcSize.width / 2, arcSize.height / 2),
+                        size = arcSize,
+                        style = Stroke(width = ringThickness, cap = StrokeCap.Butt),
+                    )
+                }
                 drawCircle(color = color, radius = ringThickness * 2, center = circleCenter)
             }
         }
@@ -79,7 +88,7 @@ fun DrawScope.drawArrowHead(
                 drawRect(color = color, topLeft = rectTopLeft, size = rectSize)
 
                 val rectWhiteTopLeft = Offset(end.x - width * 1.25f, end.y - height / 2)
-                drawRect(color = backgroundColor, topLeft = rectWhiteTopLeft, size = rectSize)
+                drawRect(color = Color.White, topLeft = rectWhiteTopLeft, size = rectSize)
 
                 val radius = width / 2f
                 val circleCenter = Offset(end.x - radius, end.y)
@@ -90,14 +99,20 @@ fun DrawScope.drawArrowHead(
 }
 
 @Composable
-fun drawElkNodes(node: ElkNode, nodeMetrics: Map<ElkNode, MutableState<Metrics>>) {
+fun drawElkNodes(
+    node: ElkNode,
+    nodeMetrics: Map<ElkNode, MutableState<Metrics>>,
+    onNodeClick: (ElkNode) -> Unit = {},
+    isSelectMode: Boolean = false,
+) {
     Box(
         modifier =
             Modifier.wrapContentSize(unbounded = true)
                 .absoluteOffset(node.x.dp, node.y.dp)
                 .requiredSize(node.width.dp, node.height.dp)
                 .background(Color.Transparent)
-                .border(1.dp, Color.Black),
+                .border(1.dp, Color.Black)
+                .clickable(enabled = isSelectMode) { onNodeClick(node) },
         contentAlignment = Alignment.TopStart,
     ) {
         if (node.parent != null) {
@@ -125,15 +140,11 @@ fun drawElkNodes(node: ElkNode, nodeMetrics: Map<ElkNode, MutableState<Metrics>>
             }
         }
 
-        node.children.forEach { drawElkNodes(it, nodeMetrics) }
+        node.children.forEach { drawElkNodes(it, nodeMetrics, onNodeClick, isSelectMode) }
     }
 }
 
-fun DrawScope.drawElkEdges(
-    node: ElkNode,
-    backgroundColor: Color,
-    edgeStatuses: Map<ElkEdge, MutableState<EdgeStatus>>,
-) {
+fun DrawScope.drawElkEdges(node: ElkNode, edgeStatuses: Map<ElkEdge, MutableState<EdgeStatus>>) {
     val tx = node.x.toFloat().dp.toPx()
     val ty = node.y.toFloat().dp.toPx()
     withTransform({ translate(tx, ty) }) {
@@ -171,15 +182,25 @@ fun DrawScope.drawElkEdges(
                 drawArrowHead(
                     end = end,
                     angleDegrees = Math.toDegrees(atan2(end.y - prevY, end.x - prevX).toDouble()).toFloat(),
-                    height = 12f.dp.toPx(),
-                    width = 6f.dp.toPx(),
+                    height = 12f,
                     channelType = edgeStatuses[edge]!!.value.channelType,
                     color = edgeColor,
-                    backgroundColor = backgroundColor,
                 )
             }
         }
-        node.children.forEach { child -> drawElkEdges(node = child, backgroundColor, edgeStatuses) }
+        node.children.forEach { child -> drawElkEdges(node = child, edgeStatuses) }
+    }
+}
+
+@Composable
+fun ModeButton(label: String, isActive: Boolean, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier.size(40.dp),
+        shape = CircleShape,
+        contentPadding = PaddingValues(0.dp),
+    ) {
+        Text(text = if (isActive) "✓" else label, fontSize = 14.sp)
     }
 }
 
@@ -187,13 +208,12 @@ fun DrawScope.drawElkEdges(
 fun SimpleGraphViewer(elkGraph: ScenarioLayout) {
     var viewOffset by remember { mutableStateOf(Offset.Zero) }
     var scale by remember { mutableStateOf(1f) }
-    var mouseOffset by remember { mutableStateOf(Offset.Zero) }
-
+    var selectedNode by remember { mutableStateOf<ElkNode?>(null) }
+    var isSelectMode by remember { mutableStateOf(false) }
     var innerElementSize by remember { mutableStateOf(Size.Zero) }
     var outerElementSize by remember { mutableStateOf(Size.Zero) }
 
     fun clampOffsetToKeepCanvasOnScreen() {
-        // Keep 20% of the canvas on screen or keep the screen 20% canvas whichever is possible
         val visibilityPercentage = 0.20f
         fun calcClampValues(innerSize: Float, outerSize: Float): ClosedFloatingPointRange<Float> =
             if (scale * innerSize >= outerSize) {
@@ -210,55 +230,76 @@ fun SimpleGraphViewer(elkGraph: ScenarioLayout) {
         viewOffset = Offset(viewOffset.x.coerceIn(xRange), viewOffset.y.coerceIn(yRange))
     }
 
-    // We use a Box with no size constraints to act as a coordinate plane
-    Box(
-        modifier =
-            Modifier.fillMaxSize()
-                .pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull()
-                            if (change != null) {
-                                val center = Offset(size.width / 2f, size.height / 2f)
-                                mouseOffset = change.position - center
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.weight(1f).fillMaxWidth()) {
+            // Graph area
+            Box(
+                modifier =
+                    Modifier.weight(1f)
+                        .fillMaxHeight()
+                        .scrollable(
+                            orientation = Orientation.Vertical,
+                            state =
+                                rememberScrollableState { delta ->
+                                    val zoomFactor = (1 + delta * 0.005f)
+                                    scale *= zoomFactor
+                                    val scaleMaximum = 20f
+                                    scale = scale.coerceIn(1 / scaleMaximum, scaleMaximum)
+                                    viewOffset = Offset(viewOffset.x * zoomFactor, viewOffset.y * zoomFactor)
+                                    delta
+                                },
+                        )
+                        .pointerInput(Unit) {
+                            detectTransformGestures { _, pan, _, _ ->
+                                if (!isSelectMode) {
+                                    viewOffset = Offset(viewOffset.x + pan.x, viewOffset.y + pan.y)
+                                    clampOffsetToKeepCanvasOnScreen()
+                                }
                             }
                         }
-                    }
+                        .background(Color.White)
+                        .onSizeChanged { size -> outerElementSize = size.toSize() }
+            ) {
+                Box(
+                    Modifier.wrapContentSize(unbounded = true)
+                        .onSizeChanged { size -> innerElementSize = size.toSize() }
+                        .graphicsLayer(
+                            translationX = viewOffset.x,
+                            translationY = viewOffset.y,
+                            scaleX = scale,
+                            scaleY = scale,
+                        )
+                ) {
+                    Canvas(Modifier.matchParentSize()) { drawElkEdges(elkGraph.elkGraphRoot, elkGraph.edgeStatuses) }
+                    drawElkNodes(
+                        elkGraph.elkGraphRoot,
+                        elkGraph.nodeMetrics,
+                        { node -> selectedNode = node },
+                        isSelectMode,
+                    )
                 }
-                .scrollable(
-                    orientation = Orientation.Vertical,
-                    state =
-                        rememberScrollableState { delta ->
-                            val zoomFactor = (1 + delta * 0.005f)
-                            val scaleMaximum = 20f
-                            if (1 / scaleMaximum <= scale * zoomFactor && scale * zoomFactor <= scaleMaximum) {
-                                scale *= zoomFactor
-                                viewOffset += (mouseOffset - viewOffset) * (1 - zoomFactor)
-                                clampOffsetToKeepCanvasOnScreen()
-                            }
-                            delta // Return the delta to indicate scroll amount consumed
-                        },
-                )
-                .pointerInput(Unit) {
-                    detectTransformGestures { _, pan, _, _ ->
-                        viewOffset = Offset(viewOffset.x + pan.x, viewOffset.y + pan.y)
-                        clampOffsetToKeepCanvasOnScreen()
-                    }
+
+                // Mode buttons overlay (top-left)
+                Row(
+                    modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    ModeButton("M", !isSelectMode, { isSelectMode = false })
+                    ModeButton("S", isSelectMode, { isSelectMode = true })
                 }
-                .background(Color.White)
-                .graphicsLayer(translationX = viewOffset.x, translationY = viewOffset.y, scaleX = scale, scaleY = scale)
-                .onSizeChanged { size -> outerElementSize = size.toSize() },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier =
-                Modifier.wrapContentSize(unbounded = true).onSizeChanged { size -> innerElementSize = size.toSize() }
-        ) {
-            Canvas(Modifier.matchParentSize()) {
-                drawElkEdges(elkGraph.elkGraphRoot, Color.White, elkGraph.edgeStatuses)
             }
-            drawElkNodes(elkGraph.elkGraphRoot, elkGraph.nodeMetrics)
+
+            // Detail panel
+            if (selectedNode != null) {
+                Box(modifier = Modifier.width(280.dp).fillMaxHeight()) {
+                    NodeDetailedView(
+                        elkNode = selectedNode!!,
+                        node = elkGraph.getNodeGroupFromElkNode(selectedNode!!),
+                    ) {
+                        selectedNode = null
+                    }
+                }
+            }
         }
     }
 }

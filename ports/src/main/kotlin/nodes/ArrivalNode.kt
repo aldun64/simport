@@ -1,9 +1,12 @@
 package com.group7.nodes
 
+import com.group7.DisplayProperty
 import com.group7.Simulator
 import com.group7.SourceNode
 import com.group7.channels.PushOutputChannel
 import com.group7.channels.send
+import com.group7.display.DistributionProperty
+import com.group7.display.GeneratorProperty
 import com.group7.generators.Generator
 import com.group7.properties.Source
 import com.group7.utils.andThen
@@ -46,5 +49,9 @@ class ArrivalNode<OutputT>(
             (OutputT) -> Unit
     ) {
         emitCallback = emitCallback.andThen(callback)
+    }
+
+    override fun properties(): List<DisplayProperty> {
+        return listOf(GeneratorProperty("Arrival", generator), DistributionProperty("Arrival", generator.delayProvider))
     }
 }

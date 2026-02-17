@@ -61,6 +61,10 @@ class ScenarioLayout(scenario: Scenario) {
         return nodeGroups[nodeGroup]!!
     }
 
+    fun getNodeGroupFromElkNode(elkNode: ElkNode): NodeGroup? {
+        return elkNodeToSimulationNode[elkNode]
+    }
+
     private val simulationNodeToElkNode = buildMap {
         graphOfScenario.nodesOrderedByBFS.forEach { node ->
             val elkNode = ElkGraphUtil.createNode(getElkNodeFromNodeGroup(node.parent))
@@ -71,6 +75,9 @@ class ScenarioLayout(scenario: Scenario) {
         }
         putAll(nodeGroups)
     }
+
+    private val elkNodeToSimulationNode: Map<ElkNode, NodeGroup> =
+        simulationNodeToElkNode.entries.associate { (node, elkNode) -> elkNode to node }
 
     private val simulationEdgeToElkEdge = buildMap {
         for ((source, dest, channel) in graphOfScenario.edgesWithChannels) {

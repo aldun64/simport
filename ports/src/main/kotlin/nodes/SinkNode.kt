@@ -1,5 +1,6 @@
 package com.group7.nodes
 
+import com.group7.DisplayProperty
 import com.group7.Simulator
 import com.group7.channels.PushInputChannel
 import com.group7.channels.onReceive
@@ -25,4 +26,8 @@ class SinkNode<InputT>(label: String, source: PushInputChannel<InputT>) :
             context(Simulator)
             (InputT) -> Unit
     ) {}
+
+    override fun properties(): List<DisplayProperty> {
+        return listOf()
+    }
 }

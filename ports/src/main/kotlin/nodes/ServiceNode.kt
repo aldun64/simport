@@ -1,7 +1,9 @@
 package com.group7.nodes
 
+import com.group7.DisplayProperty
 import com.group7.Simulator
 import com.group7.channels.*
+import com.group7.display.DistributionProperty
 import com.group7.generators.DelayProvider
 import com.group7.properties.Service
 
@@ -33,5 +35,9 @@ class ServiceNode<T>(
         notifyLeave(obj)
         source.open()
         destination.send(obj)
+    }
+
+    override fun properties(): List<DisplayProperty> {
+        return listOf(DistributionProperty("Service Time", delayProvider))
     }
 }

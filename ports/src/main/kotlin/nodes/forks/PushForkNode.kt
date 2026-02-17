@@ -1,11 +1,13 @@
 package com.group7.nodes.forks
 
+import com.group7.DisplayProperty
 import com.group7.Node
 import com.group7.Simulator
 import com.group7.channels.PushInputChannel
 import com.group7.channels.PushOutputChannel
 import com.group7.channels.onReceive
 import com.group7.channels.send
+import com.group7.display.ForkPolicyProperty
 import com.group7.policies.fork.ForkPolicy
 import com.group7.policies.generic_fj.RandomPolicy
 import com.group7.policies.generic_fj.forkPolicy
@@ -30,5 +32,9 @@ class PushForkNode<T>(
     context(_: Simulator)
     private fun emit(obj: T) {
         policy.selectChannel(obj).send(obj)
+    }
+
+    override fun properties(): List<DisplayProperty> {
+        return listOf(ForkPolicyProperty("Fork", policy))
     }
 }
