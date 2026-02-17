@@ -14,8 +14,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
 import java.io.File
@@ -215,14 +213,11 @@ fun ResultsTablePage(simulations: ImmutableMap<String, MetricsPanelState>, showT
                         )
 
                         if (grouping == ResultsGrouping.METRIC) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Split by node", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-                                Switch(
-                                    checked = splitByNode,
-                                    onCheckedChange = { splitByNode = it },
-                                    modifier = Modifier.scale(0.6f),
-                                )
-                            }
+                            LabeledSwitch(
+                                "Split by node",
+                                checked = splitByNode,
+                                onCheckedChange = { splitByNode = it },
+                            )
                         }
                     }
 

@@ -4,13 +4,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.unit.dp
 import com.group7.metrics.MetricGroup
 import components.Dropdown
+import components.LabeledSwitch
 import components.MetricsPanelState
 import components.SummaryChart
 import kotlinx.collections.immutable.ImmutableMap
@@ -120,6 +120,7 @@ fun SummaryVisualisation(simulations: ImmutableMap<String, MetricsPanelState>) {
         }
     val groups = metricIndex.getValue(selectedMetric).getValue(selectedNodeLabel)
     var showRaw by remember(metricIndex, selectedMetric) { mutableStateOf(false) }
+    var showCi by remember(metricIndex, selectedMetric) { mutableStateOf(true) }
     val hasMoments = groups.values.any { it.moments != null }
 
     Column(
@@ -158,10 +159,8 @@ fun SummaryVisualisation(simulations: ImmutableMap<String, MetricsPanelState>) {
             }
 
             if (hasMoments) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Show Raw", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-                    Switch(checked = showRaw, onCheckedChange = { showRaw = it }, modifier = Modifier.scale(0.6f))
-                }
+                LabeledSwitch("Show Raw", checked = showRaw, onCheckedChange = { showRaw = it })
+                LabeledSwitch("Show CI", checked = showCi, onCheckedChange = { showCi = it }, enabled = !showRaw)
             }
         }
 
@@ -176,6 +175,7 @@ fun SummaryVisualisation(simulations: ImmutableMap<String, MetricsPanelState>) {
                             .toImmutableMap(),
                     simulations = simulations,
                     showRaw = showRaw || !hasMoments,
+                    showCi = showCi && !showRaw && hasMoments,
                 )
             } else {
                 Box(modifier = Modifier.fillMaxWidth().height(EmptyStateHeight), contentAlignment = Alignment.Center) {
