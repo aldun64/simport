@@ -14,7 +14,6 @@ import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -99,24 +98,21 @@ fun DrawScope.drawArrowHead(
 }
 
 @Composable
-fun drawElkNodes(
-    node: ElkNode,
-    nodeMetrics: Map<ElkNode, MutableState<Metrics>>,
-    onNodeClick: (ElkNode) -> Unit = {},
-    isSelectMode: Boolean = false,
-) {
+fun drawElkNodes(node: ElkNode, nodeMetrics: Map<ElkNode, MutableState<Metrics>>, onNodeClick: (ElkNode) -> Unit = {}) {
     Box(
         modifier =
             Modifier.wrapContentSize(unbounded = true)
                 .absoluteOffset(node.x.dp, node.y.dp)
                 .requiredSize(node.width.dp, node.height.dp)
                 .background(Color.Transparent)
-                .border(1.dp, Color.Black)
-                .clickable(enabled = isSelectMode) { onNodeClick(node) },
+                .border(1.dp, Color.Black),
         contentAlignment = Alignment.TopStart,
     ) {
+
+        // ---- Node Content (unchanged) ----
         if (node.parent != null) {
             val metricsString = nodeMetrics.getValue(node).value.toString().let { if (it.isEmpty()) it else "\n$it" }
+
             if (node.children.isNotEmpty()) {
                 Box(
                     modifier = Modifier.matchParentSize().background(Color.Transparent).padding(5.dp),
@@ -140,7 +136,21 @@ fun drawElkNodes(
             }
         }
 
-        node.children.forEach { drawElkNodes(it, nodeMetrics, onNodeClick, isSelectMode) }
+        // ---- NEW: Info Icon in top-right corner ----
+        Box(
+            modifier =
+                Modifier.align(Alignment.TopEnd)
+                    .padding(4.dp)
+                    .size(18.dp)
+                    .background(Color.LightGray, CircleShape)
+                    .border(1.dp, Color.Black, CircleShape)
+                    .clickable { onNodeClick(node) },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(text = "i", fontSize = 12.sp, color = Color.Black, textAlign = TextAlign.Center)
+        }
+
+        node.children.forEach { drawElkNodes(it, nodeMetrics, onNodeClick) }
     }
 }
 
@@ -193,23 +203,10 @@ fun DrawScope.drawElkEdges(node: ElkNode, edgeStatuses: Map<ElkEdge, MutableStat
 }
 
 @Composable
-fun ModeButton(label: String, isActive: Boolean, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        modifier = Modifier.size(40.dp),
-        shape = CircleShape,
-        contentPadding = PaddingValues(0.dp),
-    ) {
-        Text(text = if (isActive) "✓" else label, fontSize = 14.sp)
-    }
-}
-
-@Composable
 fun SimpleGraphViewer(elkGraph: ScenarioLayout) {
     var viewOffset by remember { mutableStateOf(Offset.Zero) }
     var scale by remember { mutableStateOf(1f) }
     var selectedNode by remember { mutableStateOf<ElkNode?>(null) }
-    var isSelectMode by remember { mutableStateOf(false) }
     var innerElementSize by remember { mutableStateOf(Size.Zero) }
     var outerElementSize by remember { mutableStateOf(Size.Zero) }
 
@@ -251,10 +248,8 @@ fun SimpleGraphViewer(elkGraph: ScenarioLayout) {
                         )
                         .pointerInput(Unit) {
                             detectTransformGestures { _, pan, _, _ ->
-                                if (!isSelectMode) {
-                                    viewOffset = Offset(viewOffset.x + pan.x, viewOffset.y + pan.y)
-                                    clampOffsetToKeepCanvasOnScreen()
-                                }
+                                viewOffset = Offset(viewOffset.x + pan.x, viewOffset.y + pan.y)
+                                clampOffsetToKeepCanvasOnScreen()
                             }
                         }
                         .background(Color.White)
@@ -271,21 +266,7 @@ fun SimpleGraphViewer(elkGraph: ScenarioLayout) {
                         )
                 ) {
                     Canvas(Modifier.matchParentSize()) { drawElkEdges(elkGraph.elkGraphRoot, elkGraph.edgeStatuses) }
-                    drawElkNodes(
-                        elkGraph.elkGraphRoot,
-                        elkGraph.nodeMetrics,
-                        { node -> selectedNode = node },
-                        isSelectMode,
-                    )
-                }
-
-                // Mode buttons overlay (top-left)
-                Row(
-                    modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    ModeButton("M", !isSelectMode, { isSelectMode = false })
-                    ModeButton("S", isSelectMode, { isSelectMode = true })
+                    drawElkNodes(elkGraph.elkGraphRoot, elkGraph.nodeMetrics) { node -> selectedNode = node }
                 }
             }
 
