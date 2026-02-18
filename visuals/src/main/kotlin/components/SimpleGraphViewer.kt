@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
@@ -109,7 +110,7 @@ fun drawElkNodes(node: ElkNode, nodeMetrics: Map<ElkNode, MutableState<Metrics>>
         contentAlignment = Alignment.TopStart,
     ) {
 
-        // ---- Node Content (unchanged) ----
+        // ---- Node Content ----
         if (node.parent != null) {
             val metricsString = nodeMetrics.getValue(node).value.toString().let { if (it.isEmpty()) it else "\n$it" }
 
@@ -136,13 +137,14 @@ fun drawElkNodes(node: ElkNode, nodeMetrics: Map<ElkNode, MutableState<Metrics>>
             }
         }
 
-        // ---- NEW: Info Icon in top-right corner ----
+        // ---- Info Icon in top-right corner ----
         Box(
             modifier =
                 Modifier.align(Alignment.TopEnd)
                     .padding(4.dp)
                     .size(18.dp)
-                    .background(Color.LightGray, CircleShape)
+                    .clip(CircleShape)
+                    .background(Color.LightGray)
                     .border(1.dp, Color.Black, CircleShape)
                     .clickable { onNodeClick(node) },
             contentAlignment = Alignment.Center,
