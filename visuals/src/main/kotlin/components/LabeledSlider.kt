@@ -11,7 +11,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 
-enum class ValueLabelPosition { Left, Right, Below, Hidden }
+enum class ValueLabelPosition {
+    Left,
+    Right,
+    Below,
+    Hidden,
+}
 
 @Composable
 fun LabeledSlider(
@@ -33,7 +38,9 @@ fun LabeledSlider(
             Text(
                 text = minLabel,
                 style = MaterialTheme.typography.bodySmall,
-                modifier = if (valueLabelPosition == ValueLabelPosition.Left) Modifier.padding(start = Dimensions.spacingSm) else Modifier,
+                modifier =
+                    if (valueLabelPosition == ValueLabelPosition.Left) Modifier.padding(start = Dimensions.spacingSm)
+                    else Modifier,
             )
             Slider(
                 value = value,
