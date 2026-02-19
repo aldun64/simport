@@ -28,11 +28,11 @@ class ExponentialDelayProvider(private val lambda: Double, private val unit: Dur
     override val displayName: String = "Exponential"
 }
 
-class SequenceDelayProvider(private val seq: Sequence<Duration>) : DelayProvider {
-    private val it = seq.iterator()
+class SequenceDelayProvider(seq: Sequence<Duration>) : DelayProvider {
+    private val iterator = seq.iterator()
 
     override fun nextDelay(): Duration {
-        return it.next()
+        return iterator.next()
     }
 
     override val displayName: String = "Custom Sequence"

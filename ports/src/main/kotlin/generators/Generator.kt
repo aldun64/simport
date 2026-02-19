@@ -3,58 +3,58 @@ package com.group7.generators
 import kotlin.time.Duration
 
 // A generator interface used only by Source nodes
-sealed interface Generator<out T> : Iterator<Pair<T, Duration>> {
-    val delayProvider: DelayProvider
+interface Generator<out T> : Iterator<Pair<T, Duration>> {
     val displayName: String
 }
 
-class ConstantGenerator<T>(private val value: T, override val delayProvider: DelayProvider) : Generator<T> {
+class ConstantGenerator<T>(private val factory: () -> T, private val delayProvider: DelayProvider) : Generator<T> {
 
     override fun hasNext(): Boolean = true
 
-    override fun next(): Pair<T, Duration> = value to delayProvider.nextDelay()
+    override fun next(): Pair<T, Duration> = factory() to delayProvider.nextDelay()
 
     override val displayName: String = "Constant"
 }
 
-class AlternatingGenerator<T>(private val values: List<T>, override val delayProvider: DelayProvider) : Generator<T> {
+class AlternatingGenerator<T>(private val factories: List<() -> T>, private val delayProvider: DelayProvider) :
+    Generator<T> {
 
     private var index: Int = 0
 
     init {
-        require(values.isNotEmpty())
+        require(factories.isNotEmpty())
     }
 
     override fun hasNext(): Boolean = true
 
     override fun next(): Pair<T, Duration> {
-        return (values[index] to delayProvider.nextDelay()).also { index = (index + 1) % values.size }
+        return (factories[index]() to delayProvider.nextDelay()).also { index = (index + 1) % factories.size }
     }
 
     override val displayName: String = "Alternating"
 }
 
-class SequenceGenerator<T>(sequence: Sequence<Pair<T, Duration>>) : Generator<T> {
-    private val items = sequence.unzip()
-
-    override val delayProvider: DelayProvider = SequenceDelayProvider(items.second.asSequence())
-
-    private val iterator = items.first.iterator()
+class SequenceGenerator<T>(sequence: Sequence<T>, private val delayProvider: DelayProvider) : Generator<T> {
+    private val iterator = sequence.iterator()
 
     override fun hasNext(): Boolean = iterator.hasNext()
 
     override fun next(): Pair<T, Duration> = Pair(iterator.next(), delayProvider.nextDelay())
 
-    override val displayName: String = "Custom Sequence"
+    override val displayName: String = "Sequence"
 }
 
 object Generators {
-    fun <T> constant(obj: T, delayProvider: DelayProvider): Generator<T> = ConstantGenerator(obj, delayProvider)
+    fun <T> constant(factory: () -> T, delayProvider: DelayProvider): Generator<T> =
+        ConstantGenerator(factory, delayProvider)
 
-    fun <T> alternating(vararg objs: T, delayProvider: DelayProvider): Generator<T> =
-        AlternatingGenerator(objs.toList(), delayProvider)
+    fun <T> alternating(vararg factories: () -> T, delayProvider: DelayProvider): Generator<T> =
+        AlternatingGenerator(factories.toList(), delayProvider)
 }
 
 fun <T> Generator<T>.asSequence(): Sequence<Pair<T, Duration>> = generateSequence { if (hasNext()) next() else null }
 
-fun <T> Generator<T>.take(n: Int): Generator<T> = SequenceGenerator(sequence = asSequence().take(n))
+fun <T> Generator<T>.take(n: Int): Generator<T> {
+    val (items, delays) = asSequence().take(n).unzip()
+    return SequenceGenerator(items.asSequence(), SequenceDelayProvider(delays.asSequence()))
+}
