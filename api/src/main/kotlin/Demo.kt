@@ -21,7 +21,7 @@ internal fun main() {
                         lane.thenSubnetwork("Subnetwork $i", 5) { lane ->
                             lane
                                 .thenQueue("Internal buffer $i")
-                                .thenService("Service $i", Delays.exponentialWithMean((15.6).seconds))
+                                .thenService("Service $i", Delays.exponentialWithMean((16 * 2).seconds), numServers = 2)
                         }
                     }
                     .thenJoin("Join")

@@ -118,8 +118,9 @@ fun <T> NodeBuilder<T, *>.thenQueue(
 fun <T> NodeBuilder<T, *>.thenService(
     label: String,
     delayProvider: DelayProvider,
+    numServers: Int = 1,
 ): RegularNodeBuilder<ServiceNode<T>, T, ChannelType.Push> =
-    asPush().then(ChannelType.Push) { input, output -> ServiceNode(label, input, output, delayProvider) }
+    asPush().then(ChannelType.Push) { input, output -> ServiceNode(label, input, output, delayProvider, numServers) }
 
 fun <InputT, MainOutputT, SideOutputT, ChannelT : ChannelType<ChannelT>> NodeBuilder<InputT, ChannelT>.thenSplit(
     label: String,
