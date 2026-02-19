@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.ui.text.style.TextAlign
 
 private const val FIXED_COLUMN_WEIGHT = 1.5f
@@ -41,7 +42,10 @@ private fun CellContent(cell: TableCell, textAlign: TextAlign) {
         if (cell.tooltip != null) {
             TooltipBox(
                 positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-                tooltip = { PlainTooltip { Text(cell.tooltip) } },
+                // DisableSelection prevents tooltip Text from registering with the parent
+                // SelectionContainer's SelectionRegistrar, which would crash with
+                // "layouts are not part of the same hierarchy" (popup vs main content).
+                tooltip = { PlainTooltip { DisableSelection { Text(cell.tooltip) } } },
                 state = rememberTooltipState(),
             ) {
                 TextContent()
