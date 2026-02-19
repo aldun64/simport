@@ -9,6 +9,7 @@ import com.group7.nodes.forks.PushForkNode
 import com.group7.nodes.joins.PullJoinNode
 import com.group7.nodes.joins.PushJoinNode
 import com.group7.policies.fork.ForkPolicy
+import com.group7.policies.generic_fj.FirstAvailablePolicy
 import com.group7.policies.generic_fj.RandomPolicy
 import com.group7.policies.generic_fj.forkPolicy
 import com.group7.policies.generic_fj.joinPolicy
@@ -20,6 +21,18 @@ import kotlin.contracts.contract
 context(_: ScenarioBuilderScope)
 fun <T> arrivals(label: String, generator: Generator<T>): RegularNodeBuilder<ArrivalNode<T>, T, ChannelType.Push> =
     sourceBuilder(ChannelType.Push) { ArrivalNode(label, it, generator) }
+
+context(_: ScenarioBuilderScope)
+fun <T> arrivalsWithLoss(label: String, generator: Generator<T>): Connection<T, ChannelType.Push> {
+    val connection = newPushConnection<T>()
+    arrivals(label, generator)
+        .thenFork(
+            "$label loss fork",
+            listOf({ lane1 -> lane1.thenConnect(connection) }, { lane2 -> lane2.thenSink("${label} loss sink") }),
+            policy = forkPolicy(FirstAvailablePolicy()),
+        )
+    return connection
+}
 
 fun <T> NodeBuilder<T, *>.thenDelay(
     label: String,
