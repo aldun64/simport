@@ -24,6 +24,7 @@ fun PlaybackSpeedSlider(currentSpeed: Float, onSpeedChange: (Float) -> Unit, mod
         minLabel = "0.01x",
         maxLabel = "100x",
         valueLabel = formatSpeed(currentSpeed),
+        valueLabelPosition = ValueLabelPosition.Below,
         modifier = modifier,
     )
 }
