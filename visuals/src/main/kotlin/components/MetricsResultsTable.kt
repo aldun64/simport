@@ -4,12 +4,12 @@ import Dimensions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.ui.text.style.TextAlign
 
 private const val FIXED_COLUMN_WEIGHT = 1.5f
