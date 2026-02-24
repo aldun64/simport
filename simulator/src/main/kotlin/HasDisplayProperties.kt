@@ -1,6 +1,4 @@
-package com.group7.properties
-
-import com.group7.DisplayProperty
+package com.group7
 
 interface HasDisplayProperties {
     fun properties(): List<DisplayProperty> = emptyList()

@@ -1,6 +1,5 @@
 package com.group7.compound
 
-import com.group7.DisplayProperty
 import com.group7.Simulator
 import com.group7.channels.ChannelType
 import com.group7.dsl.*
@@ -75,6 +74,4 @@ class BoundedSubnetwork<
     ) {
         leaveCallback = leaveCallback.andThen(callback)
     }
-
-    override fun properties(): List<DisplayProperty> = super<BoundedContainer>.properties()
 }
