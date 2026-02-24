@@ -3,6 +3,8 @@ package com.group7.metrics
 import com.group7.NodeGroup
 import com.group7.Scenario
 import com.group7.Simulator
+import com.group7.nodes.SinkNode
+import com.group7.nodes.SinkNodeType
 import com.group7.properties.Container
 import com.group7.properties.Sink
 import com.group7.utils.suffix
@@ -30,7 +32,10 @@ sealed class InterDepartureTime(private val unit: DurationUnit) : InstantaneousM
 
     class Global(scenario: Scenario, unit: DurationUnit = DurationUnit.SECONDS) : InterDepartureTime(unit) {
         init {
-            for (sink in scenario.allNodes.asSequence().filterIsInstance<Sink<*>>()) {
+            for (sink in
+                scenario.allNodes.asSequence().filterIsInstance<Sink<*>>().filter {
+                    (it as SinkNode).type == SinkNodeType.GLOBAL_SINK
+                }) {
                 sink.onEnter { notifySeen() }
             }
         }

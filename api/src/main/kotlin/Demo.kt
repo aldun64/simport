@@ -7,7 +7,6 @@ import com.group7.metrics.Occupancy
 import com.group7.metrics.ResponseTime
 import com.group7.utils.thenSubnetwork
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Duration.Companion.days
 
 internal fun main() {
     val scenario =

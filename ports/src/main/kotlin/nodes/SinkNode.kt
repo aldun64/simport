@@ -16,8 +16,11 @@ enum class SinkNodeType {
     INTERMEDIATE_SINK,
 }
 
-class SinkNode<InputT>(label: String, source: PushInputChannel<InputT>, val type: SinkNodeType) :
-    ContainerNode<InputT>(label, listOf(source), emptyList()), Sink<InputT> {
+class SinkNode<InputT>(
+    label: String,
+    source: PushInputChannel<InputT>,
+    val type: SinkNodeType = SinkNodeType.GLOBAL_SINK,
+) : ContainerNode<InputT>(label, listOf(source), emptyList()), Sink<InputT> {
 
     private val results = mutableMapOf<InputT, Int>()
 
