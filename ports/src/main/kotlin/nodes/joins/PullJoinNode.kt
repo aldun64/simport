@@ -2,7 +2,6 @@ package com.group7.nodes.joins
 
 import com.group7.Node
 import com.group7.Simulator
-import com.group7.TextDisplayProperty
 import com.group7.channels.PullInputChannel
 import com.group7.channels.PullOutputChannel
 import com.group7.channels.onPull
@@ -30,6 +29,4 @@ class PullJoinNode<T>(
     private fun takeFromSource(): T {
         return policy.selectChannel().receive()
     }
-
-    override fun properties() = listOf(TextDisplayProperty("Pull join node"))
 }
