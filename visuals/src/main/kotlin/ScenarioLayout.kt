@@ -84,13 +84,6 @@ class ScenarioLayout(scenario: Scenario) {
         RecursiveGraphLayoutEngine().layout(elkGraphRoot, BasicProgressMonitor())
     }
 
-    private val globalMetricGroups = scenario.metrics.filter { it.associatedNode == null }
-    private val nodeGroupsToMetricGroups =
-        scenario.metrics
-            .filter { it.associatedNode != null }
-            .groupBy(keySelector = { it.associatedNode!! })
-            .mapValues { (_, list) -> list }
-
     private fun getDisplayPropertyForNodeGroup(nodeGroup: NodeGroup): GroupDisplayProperty {
         val properties =
             listOfNotNull(nodeGroup::class.simpleName?.let { FieldDisplayProperty("Class name", it) }) +
