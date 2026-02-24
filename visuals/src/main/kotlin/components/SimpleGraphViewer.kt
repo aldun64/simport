@@ -34,9 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
 import com.group7.*
 import com.group7.channels.ChannelType
-import com.group7.metrics.MetricGroup
 import kotlin.math.atan2
-import kotlinx.collections.immutable.toImmutableMap
 import org.eclipse.elk.graph.ElkEdge
 import org.eclipse.elk.graph.ElkNode
 
@@ -250,12 +248,7 @@ fun drawLine(fieldName: String, fieldValue: String?) {
 }
 
 @Composable
-fun drawGroupDisplayProperty(
-    group: GroupDisplayProperty,
-    groupMetricsToDisplayInChart: MutableState<List<MetricGroup>>,
-    metricsPanel: MetricsPanelState,
-    simulationName: String,
-) {
+fun drawGroupDisplayProperty(group: GroupDisplayProperty, metricsPanel: MetricsPanelState, simulationName: String) {
     key(group) {
         Box(Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
@@ -272,12 +265,7 @@ fun drawGroupDisplayProperty(
                         key(property) {
                             when (property) {
                                 is GroupDisplayProperty ->
-                                    drawGroupDisplayProperty(
-                                        property,
-                                        groupMetricsToDisplayInChart,
-                                        metricsPanel,
-                                        simulationName,
-                                    )
+                                    drawGroupDisplayProperty(property, metricsPanel, simulationName)
 
                                 is MetricGroupDisplayProperty -> {} // Possible future feature of small graphs
                                 is FieldDisplayProperty -> drawLine(property.fieldName, property.value)
@@ -297,7 +285,6 @@ fun drawGroupDisplayProperty(
 @Composable
 fun drawDisplayPropertyPanel(
     focusedNode: MutableState<ElkNode?>,
-    groupMetricsToDisplayInChart: MutableState<List<MetricGroup>>,
     displayProperty: State<GroupDisplayProperty>,
     metricsPanel: MetricsPanelState,
     simulationName: String,
@@ -311,12 +298,7 @@ fun drawDisplayPropertyPanel(
                 Icon(Icons.Default.Close, contentDescription = "Close Sidebar")
             }
             Box(modifier = Modifier.fillMaxSize().padding(8.dp)) {
-                drawGroupDisplayProperty(
-                    displayProperty.value,
-                    groupMetricsToDisplayInChart,
-                    metricsPanel,
-                    simulationName,
-                )
+                drawGroupDisplayProperty(displayProperty.value, metricsPanel, simulationName)
             }
         }
     }
@@ -405,30 +387,6 @@ fun GraphViewer(scenarioData: ScenarioLayout, focusedNode: MutableState<ElkNode?
 }
 
 @Composable
-fun drawFocusedMetricGroups(
-    metricsPanelState: MetricsPanelState,
-    groupMetricsToDisplayInChart: MutableState<List<MetricGroup>>,
-) {
-    Box(modifier = Modifier.fillMaxSize().border(1.dp, Color.Black)) {
-        SummaryChart(
-            metricByScenario =
-                groupMetricsToDisplayInChart.value
-                    .associateBy { "" }
-                    .toImmutableMap(), // This only allows displaying one metric per simulation, ideally we want more
-            simulations = mapOf("" to metricsPanelState),
-            showRaw = false,
-            showCi = true,
-        )
-        IconButton(
-            onClick = { groupMetricsToDisplayInChart.value = emptyList() },
-            modifier = Modifier.align(Alignment.TopEnd).padding(2.dp),
-        ) {
-            Icon(Icons.Default.Close, contentDescription = "Close Chart")
-        }
-    }
-}
-
-@Composable
 fun SimpleGraphViewer(
     // name of the simulation
     simulationName: String,
@@ -440,8 +398,6 @@ fun SimpleGraphViewer(
     key(metricsPanelState) {
         // Whether a side panel is open
         val focusedNode: MutableState<ElkNode?> = remember { mutableStateOf(null) }
-        // Metrics to display in the chart
-        val groupMetricsToDisplayInChart: MutableState<List<MetricGroup>> = remember { mutableStateOf(emptyList()) }
 
         Column(modifier = Modifier.fillMaxHeight()) {
             Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
@@ -449,19 +405,8 @@ fun SimpleGraphViewer(
                 if (focusedNode.value != null) {
                     val mutableDisplayProperty = elkGraph.nodeDisplayProperties.getValue(focusedNode.value!!)
                     Box(modifier = Modifier.width(480.dp).fillMaxHeight()) {
-                        drawDisplayPropertyPanel(
-                            focusedNode,
-                            groupMetricsToDisplayInChart,
-                            mutableDisplayProperty,
-                            metricsPanelState,
-                            simulationName,
-                        )
+                        drawDisplayPropertyPanel(focusedNode, mutableDisplayProperty, metricsPanelState, simulationName)
                     }
-                }
-            }
-            if (groupMetricsToDisplayInChart.value.isNotEmpty()) {
-                Box(modifier = Modifier.height(480.dp).background(MaterialTheme.colorScheme.primary)) {
-                    drawFocusedMetricGroups(metricsPanelState, groupMetricsToDisplayInChart)
                 }
             }
         }
