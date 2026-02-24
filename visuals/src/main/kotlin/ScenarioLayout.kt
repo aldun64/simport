@@ -1,5 +1,6 @@
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import com.group7.FieldDisplayProperty
 import com.group7.GroupDisplayProperty
 import com.group7.NodeGroup
 import com.group7.Scenario
@@ -91,7 +92,10 @@ class ScenarioLayout(scenario: Scenario) {
             .mapValues { (_, list) -> list }
 
     private fun getDisplayPropertyForNodeGroup(nodeGroup: NodeGroup): GroupDisplayProperty {
-        return GroupDisplayProperty(nodeGroup.label, nodeGroup.properties())
+        val properties =
+            listOfNotNull(nodeGroup::class.simpleName?.let { FieldDisplayProperty("Class name", it) }) +
+                nodeGroup.properties()
+        return GroupDisplayProperty(nodeGroup.label, properties)
     }
 
     private fun getDisplayPropertyForGlobalNode(): GroupDisplayProperty {

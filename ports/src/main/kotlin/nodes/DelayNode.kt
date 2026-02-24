@@ -1,7 +1,5 @@
 package com.group7.nodes
 
-import com.group7.DisplayProperty
-import com.group7.TextDisplayProperty
 import com.group7.channels.PushInputChannel
 import com.group7.channels.PushOutputChannel
 import com.group7.channels.onReceive
@@ -34,7 +32,4 @@ class DelayNode<T>(
             }
         }
     }
-
-    override fun properties(): List<DisplayProperty> =
-        listOf(TextDisplayProperty("Delay node"), delayProvider.displayProperty)
 }

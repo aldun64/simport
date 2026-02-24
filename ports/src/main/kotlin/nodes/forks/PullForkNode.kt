@@ -1,7 +1,6 @@
 package com.group7.nodes.forks
 
 import com.group7.Node
-import com.group7.TextDisplayProperty
 import com.group7.channels.*
 
 class PullForkNode<T>(
@@ -15,6 +14,4 @@ class PullForkNode<T>(
 
         destinations.forEach { it.onPull { source.receive() } }
     }
-
-    override fun properties() = listOf(TextDisplayProperty("Pull fork node"))
 }
