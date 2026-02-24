@@ -17,6 +17,8 @@ sealed interface Simulator {
 
     fun runFor(duration: Duration)
 
+    fun runFor(events: Int)
+
     fun log(message: () -> String)
 
     companion object {
@@ -68,6 +70,12 @@ internal class SimulatorImpl(
     override fun runFor(duration: Duration) {
         val endTime = currentTime + duration
         while (!isFinished && (nextEventTime ?: Instant.DISTANT_FUTURE) < endTime) {
+            nextStep()
+        }
+    }
+
+    override fun runFor(events: Int) {
+        for (i in 1..events) {
             nextStep()
         }
     }
