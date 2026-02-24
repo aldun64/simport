@@ -36,7 +36,6 @@ import com.group7.*
 import com.group7.channels.ChannelType
 import com.group7.metrics.MetricGroup
 import kotlin.math.atan2
-import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableMap
 import org.eclipse.elk.graph.ElkEdge
 import org.eclipse.elk.graph.ElkNode
@@ -251,18 +250,6 @@ fun drawLine(fieldName: String, fieldValue: String?) {
 }
 
 @Composable
-fun drawMiniGraph(metric: MetricGroup, metricsPanel: MetricsPanelState, simulationName: String) {
-    Box(modifier = Modifier.fillMaxWidth().border(1.dp, Color.Black).height(400.dp)) {
-        SummaryChart(
-            metricByScenario = persistentMapOf(simulationName to metric),
-            simulations = mapOf(simulationName to metricsPanel),
-            showRaw = false,
-            showCi = true,
-        )
-    }
-}
-
-@Composable
 fun drawGroupDisplayProperty(
     group: GroupDisplayProperty,
     groupMetricsToDisplayInChart: MutableState<List<MetricGroup>>,
@@ -292,13 +279,7 @@ fun drawGroupDisplayProperty(
                                         simulationName,
                                     )
 
-                                is MetricGroupDisplayProperty -> {
-                                    key(metricsPanel) {
-                                        //                                        drawMiniGraph(property.metricGroup,
-                                        // metricsPanel, simulationName)
-                                    }
-                                }
-
+                                is MetricGroupDisplayProperty -> {} // Possible future feature of small graphs
                                 is FieldDisplayProperty -> drawLine(property.fieldName, property.value)
                                 is DoubleDisplayProperty ->
                                     drawLine(property.label, "${"%.2f".format(property.value)}${property.unitSuffix}")
@@ -346,7 +327,6 @@ fun drawDisplayPropertyPanel(
 fun GraphViewer(scenarioData: ScenarioLayout, focusedNode: MutableState<ElkNode?>) {
     var viewOffset by remember { mutableStateOf(Offset.Zero) }
     var scale by remember { mutableStateOf(1f) }
-    var mouseOffset by remember { mutableStateOf(Offset.Zero) }
     var innerElementSize by remember { mutableStateOf(Size.Zero) }
     var outerElementSize by remember { mutableStateOf(Size.Zero) }
 

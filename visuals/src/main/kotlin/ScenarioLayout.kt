@@ -3,7 +3,6 @@ import androidx.compose.runtime.mutableStateOf
 import com.group7.GroupDisplayProperty
 import com.group7.NodeGroup
 import com.group7.Scenario
-import com.group7.TextDisplayProperty
 import com.group7.channels.*
 import org.eclipse.elk.alg.layered.options.*
 import org.eclipse.elk.core.RecursiveGraphLayoutEngine
@@ -92,23 +91,11 @@ class ScenarioLayout(scenario: Scenario) {
             .mapValues { (_, list) -> list }
 
     private fun getDisplayPropertyForNodeGroup(nodeGroup: NodeGroup): GroupDisplayProperty {
-        val rootDisplayProperty = GroupDisplayProperty(nodeGroup.label, nodeGroup.properties())
-        val nodeGroupMetricGroups = nodeGroupsToMetricGroups[nodeGroup] ?: emptyList()
-        return if (nodeGroupMetricGroups.isNotEmpty()) {
-            val metricsOnNodeProperty = nodeGroupMetricGroups.map { metric -> metric.displayProperty() }
-            rootDisplayProperty.addChild(GroupDisplayProperty("Metrics", metricsOnNodeProperty))
-        } else {
-            rootDisplayProperty
-        }
+        return GroupDisplayProperty(nodeGroup.label, nodeGroup.properties())
     }
 
     private fun getDisplayPropertyForGlobalNode(): GroupDisplayProperty {
-        val globalMetricsDisplays = globalMetricGroups.map { metric -> metric.displayProperty() }
-        return if (globalMetricsDisplays.isNotEmpty()) {
-            GroupDisplayProperty("Global Metrics", globalMetricsDisplays)
-        } else {
-            GroupDisplayProperty("Global Metrics", TextDisplayProperty("No global metrics defined"))
-        }
+        return GroupDisplayProperty("Global Port")
     }
 
     val nodeMetrics =

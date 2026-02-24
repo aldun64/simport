@@ -1,7 +1,5 @@
 package com.group7.nodes
 
-import com.group7.DisplayProperty
-import com.group7.FieldDisplayProperty
 import com.group7.Node
 import com.group7.Simulator
 import com.group7.channels.InputChannel
@@ -48,6 +46,4 @@ abstract class ContainerNode<T>(
     protected fun notifyLeave(obj: T) {
         leaveCallback?.let { it(obj) }
     }
-
-    override fun properties(): List<DisplayProperty> = listOf(FieldDisplayProperty("Occupants", "$occupants"))
 }
