@@ -392,12 +392,12 @@ fun SimpleGraphViewer(
     simulationName: String,
     // the data for graphing
     metricsPanelState: MetricsPanelState,
-    // the locations of nodes and their values to display
-    elkGraph: ScenarioLayout = remember(metricsPanelState) { ScenarioLayout(metricsPanelState.scenario) },
 ) {
     key(metricsPanelState) {
         // Whether a side panel is open
         val focusedNode: MutableState<ElkNode?> = remember { mutableStateOf(null) }
+        val elkGraph: ScenarioLayout = remember { ScenarioLayout(metricsPanelState.scenario) }
+        LaunchedEffect(metricsPanelState.latestTimeSeen) { elkGraph.refresh() }
 
         Column(modifier = Modifier.fillMaxHeight()) {
             Row(modifier = Modifier.fillMaxWidth().weight(1f)) {

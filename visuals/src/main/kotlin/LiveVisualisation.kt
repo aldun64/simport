@@ -40,7 +40,7 @@ fun LiveVisualisation(scenario: Scenario, logger: EventLog = EventLog.noop()) {
     // TODO not sure how we should do this, i think we should have a central class to control all compose
     // simulations state something like merging metricsPanelState with ScenarioLayoutState so there's a central
     // refresh thing to call
-    SimulationTabLayout("Simulation", metricsPanelState, scenarioLayout) {
+    SimulationTabLayout("Simulation", metricsPanelState) {
         // Playback controls at bottom - fixed height
         Row(
             modifier = Modifier.fillMaxWidth().background(Color.White).border(Dimensions.borderWidth, Color.Black),
