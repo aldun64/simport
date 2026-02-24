@@ -28,7 +28,10 @@ fun <T> arrivalsWithLoss(label: String, generator: Generator<T>): Connection<T, 
     arrivals(label, generator)
         .thenFork(
             "$label loss fork",
-            listOf({ lane1 -> lane1.thenConnect(connection) }, { lane2 -> lane2.thenSink("${label} loss sink") }),
+            listOf(
+                { lane1 -> lane1.thenConnect(connection) },
+                { lane2 -> lane2.thenSink("${label} loss sink", type = SinkNodeType.INTERMEDIATE_SINK) },
+            ),
             policy = forkPolicy(FirstAvailablePolicy()),
         )
     return connection
@@ -133,9 +136,18 @@ fun <InputT, MainOutputT, SideOutputT, ChannelT : ChannelType<ChannelT>> NodeBui
         SplitNode(label, input, outputA, outputB, splitter)
     }
 
-fun <T> NodeBuilder<T, *>.thenSink(label: String): SinkNode<T> =
-    asPush().thenTerminal { input -> SinkNode(label, input) }
+/**
+ * Attaches a sink and terminates the builder chain.
+ *
+ * @param type Specifies the type of sink, and therefore whether it will be considered by the metric or not.
+ */
+fun <T> NodeBuilder<T, *>.thenSink(label: String, type: SinkNodeType = SinkNodeType.GLOBAL_SINK): SinkNode<T> =
+    asPush().thenTerminal { input -> SinkNode(label, input, type = type) }
 
+/**
+ * Attaches a dead end node and terminates the builder chain. This represents a node whose push input channel is always
+ * closed, or never pulls.
+ */
 fun <T> NodeBuilder<T, *>.thenDeadEnd(label: String): DeadEndNode<T> = thenTerminal { input ->
     DeadEndNode(label, input)
 }

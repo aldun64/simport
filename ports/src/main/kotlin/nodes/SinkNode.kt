@@ -5,8 +5,20 @@ import com.group7.channels.PushInputChannel
 import com.group7.channels.onReceive
 import com.group7.properties.Sink
 
-class SinkNode<InputT>(label: String, source: PushInputChannel<InputT>) :
+/**
+ * Controls how metrics view this sink node. If the sink is a GLOBAL_SINK, then items arriving into this sink would be
+ * considered "leaving" the network properly and contribute to global throughput and other global metrics. Whereas a
+ * metric labelled an INTERMEDIATE_SINK would hide the sink node from the metric system, and items entering it will be
+ * lost.
+ */
+enum class SinkNodeType {
+    GLOBAL_SINK,
+    INTERMEDIATE_SINK,
+}
+
+class SinkNode<InputT>(label: String, source: PushInputChannel<InputT>, val type: SinkNodeType) :
     ContainerNode<InputT>(label, listOf(source), emptyList()), Sink<InputT> {
+
     private val results = mutableMapOf<InputT, Int>()
 
     override var occupants = 0
