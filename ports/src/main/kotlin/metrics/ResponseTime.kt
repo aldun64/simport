@@ -71,7 +71,7 @@ sealed class ResponseTime(private val unit: DurationUnit) : InstantaneousMetric(
             }
             val raw = Local(node, unit)
             val cis = InstantaneousConfidenceIntervals(raw)
-            return MetricGroup("Residence Time (${unit.suffix})", node as NodeGroup, raw, cis.moments())
+            return MetricGroup("Response Time (${unit.suffix})", node as NodeGroup, raw, cis.moments())
         }
 
         override fun create(scenario: Scenario) = create(scenario, DurationUnit.SECONDS)
@@ -79,7 +79,7 @@ sealed class ResponseTime(private val unit: DurationUnit) : InstantaneousMetric(
         fun create(scenario: Scenario, unit: DurationUnit): MetricGroup {
             val raw = Global(scenario, unit)
             val cis = InstantaneousConfidenceIntervals(raw)
-            return MetricGroup("Residence Time (${unit.suffix})", null, raw, cis.moments())
+            return MetricGroup("Response Time (${unit.suffix})", null, raw, cis.moments())
         }
     }
 }
