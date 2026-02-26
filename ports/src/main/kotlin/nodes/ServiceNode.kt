@@ -3,6 +3,7 @@ package com.group7.nodes
 import com.group7.Simulator
 import com.group7.channels.*
 import com.group7.generators.DelayProvider
+import com.group7.properties.CapacityBound
 import com.group7.properties.Service
 
 class ServiceNode<T>(
@@ -10,10 +11,13 @@ class ServiceNode<T>(
     private val source: PushInputChannel<T>,
     private val destination: PushOutputChannel<T>,
     private val delayProvider: DelayProvider,
-) : ContainerNode<T>(label, listOf(source), listOf(destination)), Service<T> {
+) : ContainerNode<T>(label, listOf(source), listOf(destination)), Service<T>, CapacityBound<T> {
 
     override var isServing = false
         private set
+
+    override val utilisation: Double
+        get() = if (isServing) 1.0 else 0.0
 
     init {
         source.onReceive { startServing(it) }

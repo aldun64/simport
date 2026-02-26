@@ -7,6 +7,7 @@ import com.group7.generators.Delays
 import com.group7.generators.Generators
 import com.group7.metrics.InterDepartureTime
 import com.group7.metrics.Occupancy
+import com.group7.metrics.Utilisation
 import com.group7.policies.fork.ForkPolicy
 import com.group7.policies.generic_fj.RandomPolicy
 import com.group7.policies.generic_fj.RoundRobinPolicy
@@ -165,6 +166,7 @@ fun policyDemoPort(queuePolicy: DemoQueuePolicy, forkPolicy: DemoForkPolicy) =
                         }
                         .thenJoin("Lane Join")
                 }
+                .track(Utilisation)
                 .thenSink("Departures")
         }
         .withMetrics {

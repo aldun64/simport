@@ -20,7 +20,11 @@ interface Container<out T> {
     fun supportsResidenceTime(): Boolean = true
 }
 
-interface BoundedContainer<out T> : Container<T> {
+interface CapacityBound<out T> : Container<T> {
+    val utilisation: Double
+}
+
+interface BoundedContainer<out T> : CapacityBound<T> {
     val capacity: Int
 
     val isFull
