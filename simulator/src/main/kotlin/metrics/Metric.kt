@@ -43,3 +43,17 @@ abstract class InstantaneousMetric : Metric {
         }
     }
 }
+
+abstract class RateMetric : Metric {
+    private val listeners = mutableListOf<(Instant, Double) -> Unit>()
+
+    fun onFire(callback: (Instant, Double) -> Unit) {
+        listeners.add(callback)
+    }
+
+    protected fun notify(currentTime: Instant, value: Double) {
+        for (listener in listeners) {
+            listener(currentTime, value)
+        }
+    }
+}
