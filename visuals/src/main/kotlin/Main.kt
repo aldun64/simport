@@ -1,4 +1,5 @@
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.application
@@ -15,6 +16,7 @@ fun runVisualisation(body: @Composable () -> Unit) {
             onCloseRequest = ::exitApplication,
             title = "SimPort",
             state = rememberWindowState(placement = WindowPlacement.Maximized),
+            icon = painterResource("visualisationAppIcon.png"),
         ) {
             SimPortTheme { body() }
         }
