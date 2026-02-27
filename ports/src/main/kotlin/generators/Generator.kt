@@ -4,6 +4,7 @@ import com.group7.DisplayProperty
 import com.group7.FieldDisplayProperty
 import com.group7.GroupDisplayProperty
 import com.group7.utils.suffix
+import com.group7.utils.toStringWithBiggestUnit
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
 import kotlin.time.toDuration
@@ -45,7 +46,10 @@ object Generators {
 object Delays {
     fun fixed(delay: Duration): DelayProvider {
         val displayProperty =
-            GroupDisplayProperty("Fixed Delay Provider Parameters", FieldDisplayProperty("Delay", delay.toString()))
+            GroupDisplayProperty(
+                "Fixed Delay Provider Parameters",
+                FieldDisplayProperty("Delay", delay.toStringWithBiggestUnit),
+            )
         return DelayProvider(displayProperty) { delay }
     }
 
@@ -62,7 +66,10 @@ object Delays {
 
     fun exponentialWithMean(mean: Duration): DelayProvider {
         val displayProperty =
-            GroupDisplayProperty("Exponential Delay Provider", FieldDisplayProperty("Mean", mean.toString()))
+            GroupDisplayProperty(
+                "Exponential Delay Provider",
+                FieldDisplayProperty("Mean", mean.toStringWithBiggestUnit),
+            )
         val exp = exponential(1 / mean.toDouble(DurationUnit.SECONDS), DurationUnit.SECONDS)
         return DelayProvider(displayProperty, { exp.nextDelay() })
     }
