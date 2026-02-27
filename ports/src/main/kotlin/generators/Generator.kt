@@ -21,7 +21,6 @@ interface DelayProvider {
     val displayProperty: DisplayProperty
 
     companion object {
-        // This is the ONLY way to create an instance
         operator fun invoke(displayProperty: DisplayProperty, block: () -> Duration): DelayProvider =
             object : DelayProvider {
                 override val displayProperty: DisplayProperty
