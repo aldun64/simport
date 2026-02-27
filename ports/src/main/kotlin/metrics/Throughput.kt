@@ -3,41 +3,29 @@ package com.group7.metrics
 import com.group7.NodeGroup
 import com.group7.Simulator
 import com.group7.properties.Container
+import com.group7.utils.suffix
 import kotlin.time.DurationUnit
-import kotlin.time.Instant
 
-sealed class Throughput() : ContinuousMetric() {
-
-    private var seen: Int = 0
-    private var startTime: Instant? = null
-
-    override fun reportImpl(previousTime: Instant, currentTime: Instant): Double {
-        if (startTime == null) {
-            return 0.0
-        }
-
-        return seen.toDouble() / (currentTime - startTime!!).toDouble(DurationUnit.SECONDS)
-    }
+sealed class Throughput : RateMetric() {
 
     context(sim: Simulator)
-    protected fun notifySeen() {
-        if (startTime == null) {
-            startTime = sim.startTime
-        }
-        seen++
+    protected fun notify() {
+        notify(sim.currentTime)
     }
 
     class Local(container: Container<*>) : Throughput() {
         init {
-            container.onLeave { notifySeen() }
+            container.onLeave { notify() }
         }
     }
 
     companion object : MetricFactory<Container<*>> {
-        override fun create(node: Container<*>): MetricGroup {
+        override fun create(node: Container<*>): MetricGroup = create(node, DurationUnit.HOURS)
+
+        fun create(node: Container<*>, unit: DurationUnit): MetricGroup {
             val raw = Local(node)
-            val cis = ContinuousConfidenceIntervals(raw)
-            return MetricGroup("Throughput (objects / s)", node as NodeGroup, raw, cis.moments())
+            val cis = RateConfidenceIntervals(raw, R5Instantaneous(InterDepartureTime.Local(node, unit)))
+            return MetricGroup("Throughput (objects / ${unit.suffix})", node as NodeGroup, null, cis.moments())
         }
     }
 }
