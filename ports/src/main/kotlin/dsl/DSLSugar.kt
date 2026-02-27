@@ -11,4 +11,4 @@ fun <T, InputChannelT : ChannelType<InputChannelT>> NodeBuilder<T, InputChannelT
     capacity: Int,
     policy: QueuePolicy<T> = FIFOQueuePolicy(),
 ): RegularNodeBuilder<BoundedSubnetwork<T, InputChannelT, ChannelType.Pull>, T, ChannelType.Pull> =
-    this.thenSubnetwork(label, capacity) { it.thenQueue("", policy) }
+    this.thenSubnetwork(label, capacity) { it.thenQueue("Bounded queue", policy) }

@@ -26,6 +26,10 @@ interface Service<out T> : BoundedContainer<T> {
     val isServing: Boolean
 }
 
+interface LossSink<out T> : Sink<T>
+
+interface GlobalSink<out T> : Sink<T>
+
 interface Sink<out T> : Container<T> {
     override fun onLeave(
         callback:

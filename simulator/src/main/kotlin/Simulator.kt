@@ -46,6 +46,8 @@ internal class SimulatorImpl(
     override var currentTime = START_TIME
         private set
 
+    private var eventCounter = 0
+
     init {
         startNodes()
     }
@@ -62,6 +64,7 @@ internal class SimulatorImpl(
         do {
             val nextEvent = diary.poll()
             nextEvent.action()
+            eventCounter++
         } while (diary.peek()?.time == startTime)
 
         metricReporter?.report(currentTime)
@@ -75,7 +78,7 @@ internal class SimulatorImpl(
     }
 
     override fun runFor(events: Int) {
-        for (i in 1..events) {
+        while (this.eventCounter < events) {
             nextStep()
         }
     }
