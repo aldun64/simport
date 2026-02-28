@@ -24,7 +24,7 @@ sealed class InterDepartureTime(private val unit: DurationUnit) : InstantaneousM
 
     class Local(container: Container<*>, unit: DurationUnit = DurationUnit.SECONDS) : InterDepartureTime(unit) {
         init {
-            container.onEnter { notifySeen() }
+            container.onLeave { notifySeen() }
         }
     }
 
