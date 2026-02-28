@@ -3,14 +3,22 @@ package com.group7.nodes
 import com.group7.Simulator
 import com.group7.channels.*
 import com.group7.generators.DelayProvider
+import com.group7.properties.DisplayProgressBars
 import com.group7.properties.Service
+import com.group7.utils.andThen
+import kotlin.time.Instant
 
 class ServiceNode<T>(
     label: String,
     private val source: PushInputChannel<T>,
     private val destination: PushOutputChannel<T>,
     private val delayProvider: DelayProvider,
-) : ContainerNode<T>(label, listOf(source), listOf(destination)), Service<T> {
+) : ContainerNode<T>(label, listOf(source), listOf(destination)), Service<T>, DisplayProgressBars {
+
+    private var createProgressBarCallback:
+        (context(Simulator)
+        (label: String, startTime: Instant, endTime: Instant) -> Unit)? =
+        null
 
     override var isServing = false
         private set
@@ -19,12 +27,14 @@ class ServiceNode<T>(
         source.onReceive { startServing(it) }
     }
 
-    context(_: Simulator)
+    context(sim: Simulator)
     private fun startServing(obj: T) {
         isServing = true
         notifyEnter(obj)
         source.close()
-        scheduleDelayed(delayProvider.nextDelay()) { finishServing(obj) }
+        val delay = delayProvider.nextDelay()
+        createProgressBarCallback?.let { it("Incoming", sim.currentTime, sim.currentTime + delay) }
+        scheduleDelayed(delay) { finishServing(obj) }
     }
 
     context(_: Simulator)
@@ -36,4 +46,12 @@ class ServiceNode<T>(
     }
 
     override fun properties() = super<Service>.properties() + delayProvider.displayProperty
+
+    override fun createProgressBar(
+        callback:
+            context(Simulator)
+            (label: String, startTime: Instant, endTime: Instant) -> Unit
+    ) {
+        createProgressBarCallback = createProgressBarCallback.andThen(callback)
+    }
 }
