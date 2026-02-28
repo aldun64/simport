@@ -6,7 +6,8 @@ import androidx.compose.ui.window.rememberWindowState
 import demos.demoPolicySweep
 
 internal fun main() {
-    runVisualisation { MultiVisualisation(demoPolicySweep()) }
+    val iconProvider = null /* IconProviders.testProvider() */
+    runVisualisation { MultiVisualisation(demoPolicySweep(), iconProvider) }
 }
 
 fun runVisualisation(body: @Composable () -> Unit) {

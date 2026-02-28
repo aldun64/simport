@@ -29,6 +29,7 @@ fun SimulationTabLayout(
     simulationName: String,
     metricsPanelState: MetricsPanelState,
     showResultsToolbar: Boolean = false,
+    iconProvider: IconProvider?,
     bottomBar: @Composable ColumnScope.() -> Unit = {},
 ) {
     var selectedTab by remember { mutableStateOf(SimulationTab.GraphViewer) }
@@ -59,7 +60,7 @@ fun SimulationTabLayout(
         val simulations = persistentMapOf(simulationName to metricsPanelState)
         Box(Modifier.weight(1f).clipToBounds()) {
             when (selectedTab) {
-                SimulationTab.GraphViewer -> SimpleGraphViewer(simulationName, metricsPanelState)
+                SimulationTab.GraphViewer -> SimpleGraphViewer(simulationName, metricsPanelState, iconProvider)
                 SimulationTab.Metrics -> SummaryVisualisation(simulations)
                 SimulationTab.ResultsTable -> ResultsTablePage(simulations, showToolbar = showResultsToolbar)
             }

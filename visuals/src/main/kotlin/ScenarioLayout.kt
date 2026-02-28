@@ -14,7 +14,7 @@ import org.eclipse.elk.core.util.BasicProgressMonitor
 import org.eclipse.elk.graph.ElkNode
 import org.eclipse.elk.graph.util.ElkGraphUtil
 
-class ScenarioLayout(scenario: Scenario) {
+class ScenarioLayout(scenario: Scenario, iconProvider: IconProvider?) {
     private val nodesOrderedByBFS = scenario.bfs()
     private val edgesWithChannels =
         nodesOrderedByBFS.flatMap { upstream ->
@@ -108,6 +108,20 @@ class ScenarioLayout(scenario: Scenario) {
         put(elkGraphRoot, mutableStateOf(getDisplayPropertyForGlobalNode()))
     }
 
+    val iconConfig: Map<ElkNode, NodeIcon> = buildMap {
+        nodesOrderedByBFS.forEach { node ->
+            // 1. Generate the icon for the simulation node
+            val icon = iconProvider?.generateIcon(node)
+
+            // 2. Find the ElkNode that corresponds to THIS simulation node
+            val elkNode = simulationNodeGroupToElkNode[node]
+
+            if (icon != null && elkNode != null) {
+                put(elkNode, icon)
+            }
+        }
+    }
+
     fun refresh() {
         simulationNodeGroupToElkNode.forEach { (node, elkNode) ->
             nodeMetrics.getValue(elkNode).value = node.reportMetrics()
@@ -128,7 +142,7 @@ class ScenarioLayout(scenario: Scenario) {
     }
 }
 
-class EdgeStatus(val openStatus: Boolean = false, val channelType: ChannelType<*>) {}
+class EdgeStatus(val openStatus: Boolean = false, val channelType: ChannelType<*>)
 
 private fun OutputChannel<*, *>.openStatus(): EdgeStatus =
     EdgeStatus(

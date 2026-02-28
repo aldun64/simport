@@ -2,7 +2,9 @@ package components
 
 import DefaultColorPalette
 import EdgeStatus
+import IconProvider
 import Metrics
+import NodeIcon
 import ScenarioLayout
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -118,6 +120,7 @@ fun drawElkNodes(
     nodeMetrics: Map<ElkNode, State<Metrics>>,
     focusedNode: MutableState<ElkNode?>,
     hoveredNode: MutableState<ElkNode?> = remember { mutableStateOf(null) },
+    icons: Map<ElkNode, NodeIcon>,
 ) {
     val isHovered = hoveredNode.value == node
     Box(
@@ -149,19 +152,24 @@ fun drawElkNodes(
                 }
             } else {
                 val nameStr = node.identifier ?: "Unnamed Node"
+                val icon = icons[node]
 
-                Box(Modifier.matchParentSize().padding(5.dp), contentAlignment = Alignment.Center) {
-                    AutoSizedText(
-                        text = "$nameStr$metricsString",
-                        color = Color.Black,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                Box(modifier = Modifier.matchParentSize().padding(5.dp), contentAlignment = Alignment.Center) {
+                    if (icon != null) {
+                        Box(modifier = Modifier.fillMaxSize(1f)) { icon.content() }
+                    } else {
+                        AutoSizedText(
+                            text = "$nameStr$metricsString",
+                            color = Color.Black,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
         }
 
-        node.children.forEach { drawElkNodes(it, nodeMetrics, focusedNode, hoveredNode) }
+        node.children.forEach { drawElkNodes(it, nodeMetrics, focusedNode, hoveredNode, icons) }
     }
 }
 
@@ -306,7 +314,7 @@ fun drawDisplayPropertyPanel(
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun GraphViewer(scenarioData: ScenarioLayout, focusedNode: MutableState<ElkNode?>) {
+fun GraphViewer(scenarioData: ScenarioLayout, focusedNode: MutableState<ElkNode?>, iconConfig: Map<ElkNode, NodeIcon>) {
     var viewOffset by remember { mutableStateOf(Offset.Zero) }
     var scale by remember { mutableStateOf(1f) }
     var innerElementSize by remember { mutableStateOf(Size.Zero) }
@@ -381,7 +389,7 @@ fun GraphViewer(scenarioData: ScenarioLayout, focusedNode: MutableState<ElkNode?
             Canvas(Modifier.matchParentSize()) {
                 drawElkEdges(scenarioData.elkGraphRoot, backgroundColor, scenarioData.edgeStatuses)
             }
-            drawElkNodes(scenarioData.elkGraphRoot, scenarioData.nodeMetrics, focusedNode)
+            drawElkNodes(scenarioData.elkGraphRoot, scenarioData.nodeMetrics, focusedNode, icons = iconConfig)
         }
     }
 }
@@ -392,16 +400,19 @@ fun SimpleGraphViewer(
     simulationName: String,
     // the data for graphing
     metricsPanelState: MetricsPanelState,
+    iconProvider: IconProvider?,
 ) {
     key(metricsPanelState) {
         // Whether a side panel is open
         val focusedNode: MutableState<ElkNode?> = remember { mutableStateOf(null) }
-        val elkGraph: ScenarioLayout = remember { ScenarioLayout(metricsPanelState.scenario) }
+        val elkGraph: ScenarioLayout = remember { ScenarioLayout(metricsPanelState.scenario, iconProvider) }
         LaunchedEffect(metricsPanelState.latestTimeSeen) { elkGraph.refresh() }
 
         Column(modifier = Modifier.fillMaxHeight()) {
             Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                Box(modifier = Modifier.weight(1f).fillMaxHeight()) { GraphViewer(elkGraph, focusedNode) }
+                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    GraphViewer(elkGraph, focusedNode, elkGraph.iconConfig)
+                }
                 if (focusedNode.value != null) {
                     val mutableDisplayProperty = elkGraph.nodeDisplayProperties.getValue(focusedNode.value!!)
                     Box(modifier = Modifier.width(480.dp).fillMaxHeight()) {
