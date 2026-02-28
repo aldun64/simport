@@ -3,35 +3,29 @@ package com.group7.metrics
 import com.group7.NodeGroup
 import com.group7.Simulator
 import com.group7.properties.Container
-import kotlin.time.Instant
+import com.group7.utils.suffix
+import kotlin.time.DurationUnit
 
-sealed class ArrivalRate() : InstantaneousMetric() {
-
-    private var firstTime: Instant? = null
-    private var seen: Int = 0
+sealed class ArrivalRate : RateMetric() {
 
     context(sim: Simulator)
-    protected fun notifySeen() {
-        val currentTime = sim.currentTime
-        if (firstTime == null) {
-            firstTime = currentTime
-        } else {
-            seen++
-            notify(currentTime, seen.toDouble() / (currentTime.epochSeconds - firstTime!!.epochSeconds))
-        }
+    protected fun notify() {
+        notify(sim.currentTime)
     }
 
     class Local(container: Container<*>) : ArrivalRate() {
         init {
-            container.onEnter { notifySeen() }
+            container.onEnter { notify() }
         }
     }
 
     companion object : MetricFactory<Container<*>> {
-        override fun create(node: Container<*>): MetricGroup {
+        override fun create(node: Container<*>): MetricGroup = create(node, DurationUnit.HOURS)
+
+        fun create(node: Container<*>, unit: DurationUnit): MetricGroup {
             val raw = Local(node)
-            val cis = InstantaneousConfidenceIntervals(raw)
-            return MetricGroup("Arrival rate (objects / s)", node as NodeGroup, raw, cis.moments())
+            val cis = RateConfidenceIntervals(raw, R5Instantaneous(InterArrivalTime.Local(node, unit)))
+            return MetricGroup("Arrival rate (objects / ${unit.suffix})", node as NodeGroup, null, cis.moments())
         }
     }
 }
