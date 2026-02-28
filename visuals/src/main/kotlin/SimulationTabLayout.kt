@@ -12,10 +12,11 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.*
+import components.DebugPanel
 import components.MetricsPanelState
 import components.ResultsTablePage
 import components.SimpleGraphViewer
-import components.debugPanel
+import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentMapOf
 
 enum class SimulationTab(val label: String) {
@@ -29,6 +30,10 @@ fun SimulationTabLayout(
     simulationName: String,
     metricsPanelState: MetricsPanelState,
     showResultsToolbar: Boolean = false,
+    getAnimatableTime: (Unit) -> Instant = {
+        metricsPanelState.latestTimeSeen
+    }, // TODO fix this once we have the latestDisplayedTime because latestTimeSeen gets updated even when the
+    // simulation is batched
     bottomBar: @Composable ColumnScope.() -> Unit = {},
 ) {
     var selectedTab by remember { mutableStateOf(SimulationTab.GraphViewer) }
@@ -47,7 +52,7 @@ fun SimulationTabLayout(
         }
     ) {
         if (showDebug) {
-            debugPanel()
+            DebugPanel()
         }
 
         SecondaryTabRow(selectedTabIndex = selectedTab.ordinal) {
@@ -59,7 +64,7 @@ fun SimulationTabLayout(
         val simulations = persistentMapOf(simulationName to metricsPanelState)
         Box(Modifier.weight(1f).clipToBounds()) {
             when (selectedTab) {
-                SimulationTab.GraphViewer -> SimpleGraphViewer(simulationName, metricsPanelState)
+                SimulationTab.GraphViewer -> SimpleGraphViewer(simulationName, metricsPanelState, getAnimatableTime)
                 SimulationTab.Metrics -> SummaryVisualisation(simulations)
                 SimulationTab.ResultsTable -> ResultsTablePage(simulations, showToolbar = showResultsToolbar)
             }

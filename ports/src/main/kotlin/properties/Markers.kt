@@ -1,12 +1,23 @@
 package com.group7.properties
 
 import com.group7.Simulator
+import kotlin.time.Instant
 
 interface Source<out T> {
     fun onEmit(
         callback:
             context(Simulator)
             (T) -> Unit
+    )
+}
+
+data class ProgressBar(val label: String, val startTime: Instant, val endTime: Instant)
+
+interface DisplayProgressBars {
+    fun createProgressBar(
+        callback:
+            context(Simulator)
+            (label: String, startTime: Instant, endTime: Instant) -> Unit
     )
 }
 
