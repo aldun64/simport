@@ -59,9 +59,6 @@ class BoundedSubnetwork<
     override val occupants
         get() = capacity - tokens.occupants
 
-    override val utilisation: Double
-        get() = occupants.toDouble() / capacity
-
     override fun onEnter(
         callback:
             context(Simulator)
