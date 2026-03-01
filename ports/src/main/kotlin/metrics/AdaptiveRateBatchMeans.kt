@@ -6,8 +6,11 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.DurationUnit
 import kotlin.time.Instant
 
-class AdaptiveRateBatchMeans(initialBatchInterval: Duration = 1.milliseconds, override val targetBatches: Int = 32) :
-    BatchMeans {
+class AdaptiveRateBatchMeans(
+    private val durationUnit: DurationUnit,
+    initialBatchInterval: Duration = 1.milliseconds,
+    override val targetBatches: Int = 32,
+) : BatchMeans {
     private var batchInterval = initialBatchInterval
 
     private val batchMeans = ArrayList<Double>(targetBatches * 2)
@@ -79,9 +82,5 @@ class AdaptiveRateBatchMeans(initialBatchInterval: Duration = 1.milliseconds, ov
         require(b >= 2)
         val mean = batchMeans.average()
         return batchMeans.sumOf { (it - mean) * (it - mean) } / (b - 1)
-    }
-
-    private companion object {
-        private val durationUnit = DurationUnit.MINUTES
     }
 }

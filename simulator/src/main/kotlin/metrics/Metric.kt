@@ -1,5 +1,6 @@
 package com.group7.metrics
 
+import kotlin.time.DurationUnit
 import kotlin.time.Instant
 
 sealed interface Metric
@@ -44,7 +45,7 @@ abstract class InstantaneousMetric : Metric {
     }
 }
 
-abstract class RateMetric : Metric {
+abstract class RateMetric(val durationUnit: DurationUnit) : Metric {
     private val listeners = mutableListOf<(Instant) -> Unit>()
 
     fun onFire(callback: (Instant) -> Unit) {

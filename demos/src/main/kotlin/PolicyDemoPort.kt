@@ -170,8 +170,11 @@ fun policyDemoPort(queuePolicy: DemoQueuePolicy, forkPolicy: DemoForkPolicy) =
                 .thenSink("Departures")
         }
         .withMetrics {
+            trackGlobal(ArrivalRate)
+            trackGlobal(InterArrivalTime)
             trackGlobal(InterDepartureTime)
             trackGlobal(Occupancy)
+            trackGlobal(Throughput)
         }
 
 private class SmartForkPolicy(val good: Boolean, val largeQueues: List<Queue<*>>, val smallQueues: List<Queue<*>>) :
