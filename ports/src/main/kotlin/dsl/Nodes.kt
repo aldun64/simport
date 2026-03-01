@@ -23,15 +23,15 @@ fun <T> arrivals(label: String, generator: Generator<T>): RegularNodeBuilder<Arr
     sourceBuilder(ChannelType.Push) { ArrivalNode(label, it, generator) }
 
 context(_: ScenarioBuilderScope)
-fun <T> arrivalsWithLoss(label: String, generator: Generator<T>): Connection<T, ChannelType.Push> {
-    val connection = newPushConnection<T>()
+fun <T> arrivalsWithLoss(label: String, generator: Generator<T>): NodeBuilder<T, ChannelType.Push> {
+    lateinit var output: NodeBuilder<T, ChannelType.Push>
     arrivals(label, generator)
         .thenFork(
             "$label loss fork",
-            listOf({ lane1 -> lane1.thenConnect(connection) }, { lane2 -> lane2.thenLossSink("$label loss sink") }),
+            listOf({ lane1 -> output = lane1 }, { lane2 -> lane2.thenLossSink("$label loss sink") }),
             policy = forkPolicy(FirstAvailablePolicy()),
         )
-    return connection
+    return output
 }
 
 fun <T> NodeBuilder<T, *>.thenDelay(
