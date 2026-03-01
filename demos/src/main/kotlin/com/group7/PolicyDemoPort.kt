@@ -167,12 +167,16 @@ fun policyDemoPort(queuePolicy: DemoQueuePolicy, forkPolicy: DemoForkPolicy) =
                 .track(ArrivalRate)
                 .track(Throughput)
                 .track(Utilisation)
+                .track(ResponseTime)
+                .track(ResidenceTime)
                 .thenSink("Departures")
         }
         .withMetrics {
             trackGlobal(ArrivalRate)
             trackGlobal(InterArrivalTime)
             trackGlobal(InterDepartureTime)
+            trackGlobal(ResidenceTime)
+            trackGlobal(ResponseTime)
             trackGlobal(Occupancy)
             trackGlobal(Throughput)
         }
