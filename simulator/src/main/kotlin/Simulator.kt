@@ -10,7 +10,6 @@ import kotlin.time.Instant
 sealed interface Simulator {
     val isFinished: Boolean
     val currentTime: Instant
-    val startTime: Instant
 
     val nextEventTime: Instant?
 
@@ -44,8 +43,6 @@ internal class SimulatorImpl(
 
     override var currentTime = START_TIME
         private set
-
-    override val startTime: Instant = START_TIME
 
     init {
         startNodes()
