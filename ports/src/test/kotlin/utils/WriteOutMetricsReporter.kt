@@ -21,7 +21,7 @@ class WriteOutMetricsReporter(
 ) : MetricReporter {
     // Map from metric name to metric group, i.e., Occupancy -> list of node groups with occupancy tracked
     private val metricGroups: Map<String, List<MetricGroup>> =
-        scenario.metrics.groupBy { "${it.name}/${it.associatedNode?.label}" }
+        scenario.metrics.groupBy { "${it.name}/${it.associatedNode?.label ?: "Global"}" }
     private val metrics: Map<String, List<Metric>> =
         metricGroups.mapValues { it.value.flatMap { it.allMetrics }.toList() }
 

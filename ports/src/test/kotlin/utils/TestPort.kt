@@ -5,6 +5,8 @@ import com.group7.dsl.*
 import com.group7.generators.Delays
 import com.group7.generators.Generators
 import com.group7.generators.take
+import com.group7.policies.generic_fj.FirstAvailablePolicy
+import com.group7.policies.generic_fj.forkPolicy
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -15,10 +17,13 @@ import kotlin.time.Duration.Companion.seconds
 fun deterministicTestPort(): Scenario = buildScenario {
     arrivalsWithLoss(
             "Arriving into port",
-            Generators.constant({ TestVehicle }, Delays.fixed(40.seconds)).take(NUM_VEHICLES),
+            Generators.constant({ TestVehicleInstance() }, Delays.fixed(40.seconds)).take(NUM_VEHICLES),
         )
         .thenBoundedQueue("Buffer 1", 15)
-        .thenFork("Fork", 10) { i, lane -> lane.thenService("ASC $i", Delays.fixed(5.minutes)) }
+        .thenPump()
+        .thenFork("Fork", 10, policy = forkPolicy(FirstAvailablePolicy())) { i, lane ->
+            lane.thenService("ASC $i", Delays.fixed(5.minutes))
+        }
         .thenJoin("Join")
         .thenService("Exit gate", Delays.fixed(3.minutes), 6)
         .thenSink("Leaving port")
@@ -31,7 +36,7 @@ fun deterministicTestPort(): Scenario = buildScenario {
 fun nonDeterministicTestPort(): Scenario = buildScenario {
     arrivalsWithLoss(
             "Arriving into port",
-            Generators.constant({ TestVehicle }, Delays.exponentialWithMean(50.seconds)).take(NUM_VEHICLES),
+            Generators.constant({ TestVehicleInstance() }, Delays.exponentialWithMean(50.seconds)).take(NUM_VEHICLES),
         )
         .thenBoundedQueue("Buffer 1", 15)
         .thenFork("Fork", 5) { i, lane -> lane.thenService("ASC $i", Delays.exponentialWithMean(5.minutes)) }

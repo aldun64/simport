@@ -15,38 +15,59 @@ fun generateGoldenData(scenario: Scenario, folderPath: String) {
             scenario,
             metricReporter = WriteOutMetricsReporter(scenario, folderPath, fileCreationVerbose = true),
         )
-    val startTime = simulator.currentTime
     while (!simulator.isFinished) {
         simulator.nextStep()
     }
 }
 
-/** Compares against stored golden data */
-fun compareGoldenData(scenario: Scenario, folderPath: String, metricName: String, deterministic: Boolean = true) {
-    val simulator =
-        Simulator(
-            EventLog.noop(),
-            scenario,
-            metricReporter = WriteOutMetricsReporter(scenario, "$folderPath/temp", fileCreationVerbose = false),
-        )
-    while (!simulator.isFinished) {
-        simulator.nextStep()
+/**
+ * Compares against stored golden data
+ *
+ * @param compareMode Comparison mode should either be "raw only", "ci only", "all"
+ */
+fun compareGoldenData(
+    scenario: Scenario,
+    folderPath: String,
+    metricNames: List<String>,
+    compareMode: String = "all",
+    deleteTempFiles: Boolean = true,
+) {
+    require(compareMode in listOf("raw only", "ci only", "all")) {
+        "Comparison mode should either be \"raw only\", \"ci only\", \"all\""
     }
 
-    // Compare against golden raw data
-    val goldenRawFiles = File("$folderPath/raw/$metricName").listFiles().sortedBy { it.name }
-    val generatedRawFiles = File("$folderPath/temp/raw/$metricName").listFiles().sortedBy { it.name }
-    for ((goldenData, generated) in goldenRawFiles.zip(generatedRawFiles)) {
-        goldenData.readLines() shouldBe generated.readLines()
+    val tempFolderPath = "$folderPath/temp"
+    if (!File(tempFolderPath).exists()) {
+        val simulator =
+            Simulator(
+                EventLog.noop(),
+                scenario,
+                metricReporter = WriteOutMetricsReporter(scenario, tempFolderPath, fileCreationVerbose = false),
+            )
+        while (!simulator.isFinished) {
+            simulator.nextStep()
+        }
     }
 
-    // Compare CI data
-    val goldenCIFiles = File("$folderPath/ci/$metricName").listFiles().sortedBy { it.name }
-    val generatedCIFiles = File("$folderPath/temp/ci/$metricName").listFiles().sortedBy { it.name }
-    for ((goldenData, generated) in goldenCIFiles.zip(generatedCIFiles)) {
-        goldenData.readLines() shouldBe generated.readLines()
+    for (metricName in metricNames) {
+        // Compare against golden raw data
+        val goldenRawFiles = File("$folderPath/raw/$metricName").listFiles().sortedBy { it.name }
+        val generatedRawFiles = File("$folderPath/temp/raw/$metricName").listFiles().sortedBy { it.name }
+
+        for ((goldenData, generated) in goldenRawFiles.zip(generatedRawFiles)) {
+            goldenData.readLines() shouldBe generated.readLines()
+        }
+
+        // Compare CI data
+        val goldenCIFiles = File("$folderPath/ci/$metricName").listFiles().sortedBy { it.name }
+        val generatedCIFiles = File("$folderPath/temp/ci/$metricName").listFiles().sortedBy { it.name }
+        for ((goldenData, generated) in goldenCIFiles.zip(generatedCIFiles)) {
+            goldenData.readLines() shouldBe generated.readLines()
+        }
     }
 
     // Delete generated files
-    File("$folderPath/temp").deleteRecursively()
+    if (deleteTempFiles) {
+        File("$folderPath/temp").deleteRecursively()
+    }
 }
