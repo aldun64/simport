@@ -37,7 +37,7 @@ sealed class InterDepartureTime(private val unit: DurationUnit) : InstantaneousM
     }
 
     companion object : MetricFactory<Container<*>>, GlobalMetricFactory {
-        override fun create(node: Container<*>) = create(node, DurationUnit.SECONDS)
+        override fun create(node: Container<*>, scenario: Scenario) = create(node, DurationUnit.SECONDS)
 
         fun create(node: Container<*>, unit: DurationUnit): MetricGroup? {
             if (!node.supportsResidenceTime()) {

@@ -1,6 +1,7 @@
 package com.group7.metrics
 
 import com.group7.NodeGroup
+import com.group7.Scenario
 import com.group7.properties.BoundedContainer
 import kotlin.time.Instant
 
@@ -16,7 +17,7 @@ sealed class Utilisation : ContinuousMetric() {
     }
 
     companion object : MetricFactory<BoundedContainer<*>> {
-        override fun create(node: BoundedContainer<*>): MetricGroup {
+        override fun create(node: BoundedContainer<*>, scenario: Scenario): MetricGroup {
             val raw = Local(node)
             val cis = ContinuousConfidenceIntervals(raw)
             return MetricGroup("Utilisation", node as NodeGroup, raw, cis.moments())

@@ -20,7 +20,7 @@ sealed class Throughput(unit: DurationUnit) : RateMetric(unit) {
             container.onLeave { notify() }
         }
     }
-    
+
     class Global(scenario: Scenario, unit: DurationUnit) : Throughput(unit) {
         init {
             for (sink in scenario.allNodes.asSequence().filterIsInstance<Sink<*>>()) {
@@ -30,7 +30,7 @@ sealed class Throughput(unit: DurationUnit) : RateMetric(unit) {
     }
 
     companion object : MetricFactory<Container<*>>, GlobalMetricFactory {
-        override fun create(node: Container<*>): MetricGroup = create(node, DurationUnit.HOURS)
+        override fun create(node: Container<*>, scenario: Scenario): MetricGroup = create(node, DurationUnit.HOURS)
 
         fun create(node: Container<*>, unit: DurationUnit): MetricGroup {
             val raw = Local(node, unit)

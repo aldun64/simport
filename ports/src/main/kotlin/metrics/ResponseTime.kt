@@ -40,7 +40,7 @@ sealed class ResponseTime(private val unit: DurationUnit) : InstantaneousMetric(
         }
 
         override fun alreadyEntered(obj: Any?) =
-            "Object $obj already entered $container! Make sure to use unique objects to allow calculating residence time"
+            "Object $obj already entered $container! Make sure to use unique objects to allow calculating response time"
 
         override fun neverEntered(obj: Any?) = "Object $obj never entered $container!"
     }
@@ -57,13 +57,13 @@ sealed class ResponseTime(private val unit: DurationUnit) : InstantaneousMetric(
         }
 
         override fun alreadyEntered(obj: Any?) =
-            "Object $obj was already emitted by a source! Make sure to use unique objects to allow calculating residence time"
+            "Object $obj was already emitted by a source! Make sure to use unique objects to allow calculating response time"
 
         override fun neverEntered(obj: Any?) = "Object $obj entered a sink but was never emitted by a source!"
     }
 
     companion object : MetricFactory<Container<*>>, GlobalMetricFactory {
-        override fun create(node: Container<*>) = create(node, DurationUnit.SECONDS)
+        override fun create(node: Container<*>, scenario: Scenario) = create(node, DurationUnit.SECONDS)
 
         fun create(node: Container<*>, unit: DurationUnit): MetricGroup? {
             if (!node.supportsResidenceTime()) {
