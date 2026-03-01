@@ -130,6 +130,9 @@ class MetricsPanelState(val scenario: Scenario, private val redrawEveryNSamples:
                     data.add(currentTime to value)
                     continue
                 }
+                if (data.last().second == value) {
+                    continue
+                }
                 if (data.last().first < latestTimeSeen) {
                     // End old value
                     data.add(latestTimeSeen to data.last().second)
