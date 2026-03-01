@@ -13,15 +13,11 @@ fun demoArrivalRateSweep() =
 
 fun demoPolicySweep() =
     sweep(
-        DemoQueuePolicy.entries
-            .flatMap { queuePolicy ->
-                DemoForkPolicy.entries.map { forkPolicy ->
-                    "$queuePolicy, $forkPolicy" to policyDemoPort(queuePolicy, forkPolicy)
-                }
+        DemoQueuePolicy.entries.flatMap { queuePolicy ->
+            DemoForkPolicy.entries.map { forkPolicy ->
+                "$queuePolicy, $forkPolicy" to policyDemoPort(queuePolicy, forkPolicy)
             }
-            // For debug only!
-            .first()
-            .let { listOf(it) }
+        }
     )
 
 private fun sweep(scenarios: List<Pair<String, Scenario>>): ImmutableMap<String, MetricsPanelState> {
