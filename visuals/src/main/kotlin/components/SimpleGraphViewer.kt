@@ -154,15 +154,15 @@ fun drawElkNodes(
                 val nameStr = node.identifier ?: "Unnamed Node"
                 val icon = icons[node]
 
-                Box(modifier = Modifier.matchParentSize().padding(5.dp), contentAlignment = Alignment.Center) {
-                    if (icon != null) {
+                Box(modifier = Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
+                    if (icon != null && !isHovered) {
                         Box(modifier = Modifier.fillMaxSize(1f)) { icon.content() }
                     } else {
                         AutoSizedText(
                             text = "$nameStr$metricsString",
                             color = Color.Black,
                             textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().padding(5.dp),
                         )
                     }
                 }
