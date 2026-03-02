@@ -337,6 +337,52 @@ fun DrawScope.drawElkEdges(
 }
 
 @Composable
+fun GraphLegend(modifier: Modifier = Modifier) {
+    Box(
+        modifier =
+            modifier
+                .padding(Dimensions.spacingLg)
+                .background(MaterialTheme.colorScheme.background)
+                .border(Dimensions.strokeWidthThin, MaterialTheme.colorScheme.onBackground)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    true,
+                ) {} // intercepts clicks so clicking on legend doesn't move graph
+    ) {
+        Column(
+            modifier = modifier.padding(Dimensions.spacingMd),
+            verticalArrangement = Arrangement.spacedBy(Dimensions.spacingMd),
+        ) {
+            Text("Legend", fontWeight = FontWeight.Bold, fontSize = Dimensions.fontSizeSmall)
+
+            val backgroundColor = MaterialTheme.colorScheme.background
+            fun DrawScope.legendDrawEdge(channelType: ChannelType<*>, ready: Boolean) {
+                val legendPoints =
+                    listOf(
+                        Offset(0f, size.height / 2), // Start (Left-middle)
+                        Offset(size.width, size.height / 2), // End (Right-middle)
+                    )
+                drawArrow(legendPoints, ready, channelType, backgroundColor)
+            }
+            LegendItem("Open push channel") { legendDrawEdge(ChannelType.Push, true) }
+            LegendItem("Closed push channel") { legendDrawEdge(ChannelType.Push, false) }
+            LegendItem("Ready pull channel") { legendDrawEdge(ChannelType.Pull, true) }
+            LegendItem("Not ready pull channel") { legendDrawEdge(ChannelType.Pull, false) }
+        }
+    }
+}
+
+@Composable
+fun LegendItem(label: String, drawIcon: DrawScope.() -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Canvas(modifier = Modifier.size(width = Dimensions.spacingLg, height = Dimensions.spacingLg)) { drawIcon() }
+        Spacer(modifier = Modifier.width(Dimensions.spacingMd))
+        Text(text = label, fontSize = Dimensions.fontSizeSmall)
+    }
+}
+
+@Composable
 fun PropertyLine(fieldName: String, fieldValue: String?) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), // Add breathing room between rows
@@ -523,6 +569,8 @@ fun GraphViewer(
                 scenarioData.edgeCounts,
                 onClickNode,
                 hoveredNode,
+                getAnimatableTime,
+                { getProgressBars(it) },
             )
         }
     }
@@ -546,8 +594,8 @@ fun SimpleGraphViewer(
         Column(modifier = Modifier.fillMaxHeight()) {
             Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                    GraphViewer(elkGraph, { focusedNode = it })
-                    drawLegend(modifier = Modifier.align(Alignment.BottomEnd))
+                    GraphViewer(elkGraph, { focusedNode = it }, getAnimatableTime, metricsPanelState)
+                    GraphLegend(modifier = Modifier.align(Alignment.BottomEnd))
                 }
                 if (focusedNode?.isRoot == false) {
                     val mutableDisplayProperty = elkGraph.nodeDisplayProperties.getValue(focusedNode!!)

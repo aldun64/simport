@@ -35,11 +35,15 @@ class ArrivalNode<OutputT>(
         scheduleNext()
     }
 
+    private var itemServed = 0
+
     context(sim: Simulator)
     private fun scheduleNext() {
         if (generator.hasNext()) {
             val (obj, delay) = generator.next()
-            createProgressBarCallback?.let { it("Servicing", sim.currentTime, sim.currentTime + delay) }
+            createProgressBarCallback?.let {
+                it("Servicing ${itemServed++}th item", sim.currentTime, sim.currentTime + delay)
+            }
             scheduleDelayed(delay) {
                 scheduleNext()
                 emitCallback?.let { it(obj) }

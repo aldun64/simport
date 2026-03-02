@@ -1,10 +1,6 @@
 package components
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableStateSetOf
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.snapshots.SnapshotStateSet
@@ -18,7 +14,6 @@ import com.group7.metrics.InstantaneousMetric
 import com.group7.metrics.Metric
 import com.group7.properties.DisplayProgressBars
 import com.group7.properties.ProgressBar
-import kotlin.math.abs
 import kotlin.time.Instant
 
 /** Samples metrics from nodes at regular intervals, storing data as Compose-observable mutable state. */
@@ -51,21 +46,17 @@ class MetricsPanelState(val scenario: Scenario, private val redrawEveryNSamples:
 
     /** Per-nodegroup delay queue events that are still ongoing */
     private val bufferProgressBars: Map<NodeGroup, MutableList<ProgressBar>> =
-        scenario.allNodes.associateWith {
-            val list = mutableListOf()
-
-        }
-    private val activeProgressBars: Map<NodeGroup, SnapshotStateSet<ProgressBar>> = buildMap {
-        scenario.allNodes.forEach { node ->
-            val sortedEvents = mutableStateSetOf<ProgressBar>()
+        scenario.allNodes.associateWith { node ->
+            val unprocessedProgressBars = mutableListOf<ProgressBar>()
             if (node is DisplayProgressBars) {
                 node.createProgressBar { label, startTime, endTime ->
-                    sortedEvents.add(ProgressBar(label, startTime, endTime))
+                    unprocessedProgressBars.add(ProgressBar(label, startTime, endTime))
                 }
             }
-            put(node, sortedEvents)
+            unprocessedProgressBars
         }
-    }
+    private val activeProgressBars: Map<NodeGroup, SnapshotStateSet<ProgressBar>> =
+        scenario.allNodes.associateWith { mutableStateSetOf<ProgressBar>() }
 
     init {
         for (metric in allMetrics) {
@@ -110,6 +101,7 @@ class MetricsPanelState(val scenario: Scenario, private val redrawEveryNSamples:
     /** End batch mode - flush all buffered samples to UI in one update */
     fun endBatch() {
         if (isBatching) {
+            flushGraphBuffer()
             flushBuffer()
             isBatching = false
         }
@@ -130,11 +122,22 @@ class MetricsPanelState(val scenario: Scenario, private val redrawEveryNSamples:
                 }
                 metricData.getValue(metric).addAll(buffered)
             }
+            buffer.values.forEach { it.clear() }
+            samplesSinceRedraw = 0
         }
-        latestTimeDisplayed = latestTimeSeen
-        activeProgressBars.forEach { (_, events) -> events.removeIf { it.endTime < latestTimeSeen } }
-        buffer.values.forEach { it.clear() }
-        samplesSinceRedraw = 0
+    }
+
+    /* This buffer needs to be flushed on every event so the graph live view displays smoothly */
+    private fun flushGraphBuffer() {
+        Snapshot.withMutableSnapshot {
+            /* Update progress bars with latest values */
+            bufferProgressBars.forEach { (node, events) ->
+                activeProgressBars[node]?.addAll(events)
+                events.clear()
+            }
+            activeProgressBars.forEach { (_, events) -> events.removeIf { it.endTime < latestTimeSeen } }
+            latestTimeDisplayed = latestTimeSeen
+        }
     }
 
     override fun report(currentTime: Instant) {
@@ -143,6 +146,7 @@ class MetricsPanelState(val scenario: Scenario, private val redrawEveryNSamples:
 
         if (!isBatching) {
             samplesSinceRedraw++
+            flushGraphBuffer()
             if (samplesSinceRedraw >= redrawEveryNSamples) {
                 flushBuffer()
             }
