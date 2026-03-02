@@ -128,6 +128,13 @@ fun <MainInputT, SideInputT, OutputT, ChannelT : ChannelType<ChannelT>> NodeBuil
 ): RegularNodeBuilder<MatchNode<MainInputT, SideInputT, OutputT, ChannelT>, OutputT, ChannelT> =
     zip(this.channelType, this, side) { inputA, inputB, output -> MatchNode(label, inputA, inputB, output, combiner) }
 
+fun <T> NodeBuilder<T, *>.thenBoundedQueue(
+    label: String,
+    capacity: Int,
+    policy: QueuePolicy<T> = FIFOQueuePolicy(),
+): RegularNodeBuilder<BoundedQueueNode<T>, T, ChannelType.Pull> =
+    asPush().then(ChannelType.Pull) { input, output -> BoundedQueueNode(label, input, output, capacity, policy) }
+
 /**
  * Attaches an unbuffered queue (infinite capacity) into the builder chain, which can then be continued after this call.
  *
