@@ -1,5 +1,6 @@
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import com.google.common.collect.HashBiMap
 import com.group7.FieldDisplayProperty
 import com.group7.GroupDisplayProperty
 import com.group7.NodeGroup
@@ -9,6 +10,7 @@ import org.eclipse.elk.alg.layered.options.*
 import org.eclipse.elk.core.RecursiveGraphLayoutEngine
 import org.eclipse.elk.core.data.LayoutMetaDataService
 import org.eclipse.elk.core.options.CoreOptions
+import org.eclipse.elk.core.options.EdgeLabelPlacement
 import org.eclipse.elk.core.options.HierarchyHandling
 import org.eclipse.elk.core.util.BasicProgressMonitor
 import org.eclipse.elk.graph.ElkNode
@@ -56,16 +58,21 @@ class ScenarioLayout(scenario: Scenario, iconProvider: IconProvider?) {
         return nodeGroups[nodeGroup]!!
     }
 
-    private val simulationNodeGroupToElkNode = buildMap {
-        nodesOrderedByBFS.forEach { node ->
-            val elkNode = ElkGraphUtil.createNode(getElkNodeFromNodeGroup(node.parent))
-            elkNode.width = 80.0
-            elkNode.height = 80.0
-            elkNode.identifier = node.label
-            put(node, elkNode)
-        }
-        putAll(nodeGroups)
-    }
+    private val simulationNodeGroupToElkNode =
+        HashBiMap.create(
+            buildMap {
+                nodesOrderedByBFS.forEach { node ->
+                    val elkNode = ElkGraphUtil.createNode(getElkNodeFromNodeGroup(node.parent))
+                    elkNode.width = 80.0
+                    elkNode.height = 80.0
+                    elkNode.identifier = node.label
+                    put(node, elkNode)
+                }
+                putAll(nodeGroups)
+            }
+        )
+
+    fun getNodeGroupFromElkNode(elkNode: ElkNode) = simulationNodeGroupToElkNode.inverse()[elkNode]
 
     private val simulationEdgeToElkEdge = buildMap {
         for ((source, destination, channel) in edgesWithChannels) {
@@ -75,6 +82,16 @@ class ScenarioLayout(scenario: Scenario, iconProvider: IconProvider?) {
                     simulationNodeGroupToElkNode[destination],
                 )
             ElkGraphUtil.updateContainment(edge)
+            val label =
+                ElkGraphUtil.createLabel(
+                    "1", // placeholder text of 1 so that ELK layouts the labels appropriately
+                    edge,
+                )
+            edge.labels.add(label)
+            label.setProperty(LayeredOptions.EDGE_LABELS_PLACEMENT, EdgeLabelPlacement.CENTER)
+            label.setProperty(CoreOptions.EDGE_LABELS_INLINE, false)
+            label.width = 60.0
+            label.height = 20.0
             put(channel, edge)
         }
     }
@@ -101,6 +118,10 @@ class ScenarioLayout(scenario: Scenario, iconProvider: IconProvider?) {
         }
     val edgeStatuses =
         simulationEdgeToElkEdge.entries.associate { (channel, edge) -> edge to mutableStateOf(channel.openStatus()) }
+    val edgeCounts =
+        simulationEdgeToElkEdge.entries.associate { (channel, edge) ->
+            edge to mutableStateOf(channel.amountItemsPassedThrough)
+        }
     val nodeDisplayProperties: Map<ElkNode, MutableState<GroupDisplayProperty>> = buildMap {
         simulationNodeGroupToElkNode.forEach { (nodeGroup, elkNode) ->
             put(elkNode, mutableStateOf(getDisplayPropertyForNodeGroup(nodeGroup)))
@@ -128,6 +149,9 @@ class ScenarioLayout(scenario: Scenario, iconProvider: IconProvider?) {
         }
         simulationEdgeToElkEdge.forEach { (channel, elkEdge) ->
             edgeStatuses.getValue(elkEdge).value = channel.openStatus()
+        }
+        simulationEdgeToElkEdge.forEach { (channel, elkEdge) ->
+            edgeCounts.getValue(elkEdge).value = channel.amountItemsPassedThrough
         }
         simulationNodeGroupToElkNode.forEach { (nodeGroup, elkNode) ->
             nodeDisplayProperties.getValue(elkNode).value = getDisplayPropertyForNodeGroup(nodeGroup)

@@ -37,7 +37,12 @@ fun LiveVisualisation(scenario: Scenario, logger: EventLog = EventLog.noop(), ic
 
     LaunchedEffect(Unit) { simulation.run { scenarioLayout.refresh() } }
 
-    SimulationTabLayout("Simulation", metricsPanelState, iconProvider = iconProvider) {
+    SimulationTabLayout(
+        "Simulation",
+        metricsPanelState,
+        getAnimatableTime = { simulation.currentTime },
+        iconProvider = iconProvider,
+    ) {
         // Playback controls at bottom - fixed height
         Row(
             modifier = Modifier.fillMaxWidth().background(Color.White).border(Dimensions.borderWidth, Color.Black),

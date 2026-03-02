@@ -7,5 +7,10 @@ fun StaticVisualisation(
     simulationName: String = "Simulation",
     iconProvider: IconProvider?,
 ) {
-    SimulationTabLayout(simulationName, metricsPanelState, iconProvider = iconProvider)
+    SimulationTabLayout(
+        simulationName,
+        metricsPanelState,
+        iconProvider = iconProvider,
+        getAnimatableTime = { metricsPanelState.latestTimeDisplayed },
+    )
 }

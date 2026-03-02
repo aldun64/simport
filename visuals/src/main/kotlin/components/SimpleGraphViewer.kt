@@ -1,6 +1,7 @@
 package components
 
 import DefaultColorPalette
+import Dimensions
 import EdgeStatus
 import IconProvider
 import Metrics
@@ -17,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.snapshots.SnapshotStateSet
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -36,9 +38,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
 import com.group7.*
 import com.group7.channels.ChannelType
+import com.group7.properties.ProgressBar
+import com.group7.utils.toStringWithBiggestUnit
 import kotlin.math.atan2
+import kotlin.time.Instant
 import org.eclipse.elk.graph.ElkEdge
 import org.eclipse.elk.graph.ElkNode
+import utils.isRoot
 
 fun DrawScope.drawArrowHead(
     end: Offset,
@@ -49,6 +55,25 @@ fun DrawScope.drawArrowHead(
     backgroundColor: Color,
     channelType: ChannelType<*>,
 ) {
+    fun drawArcFromCenter(
+        color: Color,
+        arcDiameter: Float,
+        center: Offset,
+        ringThickness: Float,
+        startAngle: Float,
+        sweepAngle: Float,
+    ) {
+        val arcSize = Size(arcDiameter - ringThickness, arcDiameter - ringThickness)
+        drawArc(
+            brush = SolidColor(color),
+            startAngle = startAngle,
+            sweepAngle = sweepAngle,
+            useCenter = false,
+            topLeft = center - Offset(arcSize.width / 2, arcSize.height / 2),
+            size = arcSize,
+            style = Stroke(width = ringThickness, cap = StrokeCap.Butt),
+        )
+    }
     when (channelType) {
         ChannelType.Pull -> {
             withTransform({ rotate(degrees = angleDegrees, pivot = end) }) {
@@ -57,20 +82,8 @@ fun DrawScope.drawArrowHead(
                 // offset the circle so that it ends slightly before the box, making the shape of a hand
                 val circleCenter = Offset(end.x - width - 2.0f, end.y)
 
-                fun drawTwoThirdsArc(color: Color, arcDiameter: Float) {
-                    val arcSize = Size(arcDiameter - ringThickness, arcDiameter - ringThickness)
-                    drawArc(
-                        brush = SolidColor(color),
-                        startAngle = -120f,
-                        sweepAngle = 240f,
-                        useCenter = false,
-                        topLeft = circleCenter - Offset(arcSize.width / 2, arcSize.height / 2),
-                        size = arcSize,
-                        style = Stroke(width = ringThickness, cap = StrokeCap.Butt),
-                    )
-                }
-                drawTwoThirdsArc(color, (ringThickness * 4) * 2)
-                drawTwoThirdsArc(backgroundColor, (ringThickness * 3) * 2)
+                drawArcFromCenter(color, (ringThickness * 4) * 2, circleCenter, ringThickness, -120f, 240f)
+                drawArcFromCenter(backgroundColor, (ringThickness * 3) * 2, circleCenter, ringThickness, -120f, 240f)
 
                 drawCircle(color = color, radius = ringThickness * 2, center = circleCenter)
             }
@@ -86,9 +99,50 @@ fun DrawScope.drawArrowHead(
 
                 val radius = width / 2f
                 val circleCenter = Offset(end.x - radius, end.y)
+
+                val ringThickness = width / 4f
+                val ringDiameter = width + ringThickness * 2
+                val sweepAngle = 40f
+                drawArcFromCenter(
+                    backgroundColor,
+                    ringDiameter,
+                    circleCenter,
+                    ringThickness,
+                    180f - sweepAngle / 2f,
+                    sweepAngle,
+                )
                 drawCircle(color = color, radius = radius, center = circleCenter)
             }
         }
+    }
+}
+
+@Composable
+fun ProgressBar(event: ProgressBar, getAnimatableTime: (Unit) -> Instant) {
+    val totalDuration = event.endTime - event.startTime
+    val remainingDuration = event.endTime - getAnimatableTime(Unit)
+    val percentageOfTimeRemaining = remainingDuration / totalDuration
+    if (percentageOfTimeRemaining < 0.001f) {
+        // to handle floating point errors, we hide any bars that have "basically" finished, this prevents two bars when
+        // one is scheduled immediately on the completion of the first one
+        return
+    }
+    Box(
+        Modifier.fillMaxWidth()
+            .height(Dimensions.spacingMd)
+            .border(Dimensions.strokeWidthExtraThin, Color.Black)
+            .padding(Dimensions.strokeWidthExtraThin),
+        Alignment.CenterStart,
+    ) {
+        Box(
+            modifier =
+                Modifier.fillMaxWidth(1.0f - percentageOfTimeRemaining.toFloat())
+                    .fillMaxHeight()
+                    .background(MaterialTheme.colorScheme.primary)
+        )
+        AutoSizedText(
+            "${event.label}: ${remainingDuration.toStringWithBiggestUnit} / ${totalDuration.toStringWithBiggestUnit}"
+        )
     }
 }
 
@@ -106,8 +160,7 @@ fun Modifier.exclusiveHover(node: ElkNode, hoveredNode: MutableState<ElkNode?>):
                 // consume events so doesn't interfere with panning around
                 if (isPointerInside && (hoveredNode.value?.width ?: Double.MAX_VALUE) >= node.width) {
                     hoveredNode.value = node
-                }
-                if (!isPointerInside && hoveredNode.value == node) {
+                } else if (!isPointerInside && hoveredNode.value == node) {
                     hoveredNode.value = null
                 }
             }
@@ -115,14 +168,17 @@ fun Modifier.exclusiveHover(node: ElkNode, hoveredNode: MutableState<ElkNode?>):
     }
 
 @Composable
-fun drawElkNodes(
+fun ElkNodes(
     node: ElkNode,
     nodeMetrics: Map<ElkNode, State<Metrics>>,
-    focusedNode: MutableState<ElkNode?>,
-    hoveredNode: MutableState<ElkNode?> = remember { mutableStateOf(null) },
+    edgeCounts: Map<ElkEdge, MutableState<Int>>,
+    onClickNode: (ElkNode) -> Unit,
+    hoveredNode: MutableState<ElkNode?>,
+    getAnimatableTime: (Unit) -> Instant,
+    getProgressBars: (ElkNode) -> SnapshotStateSet<ProgressBar>,
     icons: Map<ElkNode, NodeIcon>,
 ) {
-    val isHovered = hoveredNode.value == node
+    val isHovered = hoveredNode.value == node && !node.isRoot
     Box(
         modifier =
             Modifier.wrapContentSize(unbounded = true)
@@ -134,43 +190,111 @@ fun drawElkNodes(
                 .clickable(
                     interactionSource = remember(node) { MutableInteractionSource() },
                     indication = null,
-                    enabled = true,
-                    onClick = { focusedNode.value = node },
+                    enabled = !node.isRoot,
+                    onClick = { onClickNode(node) },
                 ),
         contentAlignment = Alignment.TopStart,
     ) {
-        if (node.parent != null) {
-            val metricsString = nodeMetrics.getValue(node).value.toString().let { if (it.isEmpty()) it else "\n$it" }
-            if (node.children.isNotEmpty()) {
-                Box(
-                    modifier = Modifier.matchParentSize().background(Color.Transparent).padding(5.dp),
-                    contentAlignment = Alignment.TopStart,
-                ) {
-                    if (node.identifier != null) {
-                        Text(text = "${node.identifier}$metricsString", fontSize = 24.sp)
+        Column(modifier = Modifier.fillMaxSize().padding(Dimensions.spacingXxs)) {
+            if (node.parent != null) {
+                val metricsString =
+                    nodeMetrics.getValue(node).value.toString().let { if (it.isEmpty()) it else "\n$it" }
+                if (node.children.isNotEmpty()) {
+                    Box(
+                        modifier = Modifier.fillMaxSize().background(Color.Transparent),
+                        contentAlignment = Alignment.TopStart,
+                    ) {
+                        if (node.identifier != null) {
+                            Text(text = "${node.identifier}$metricsString", fontSize = 24.sp)
+                        }
                     }
-                }
-            } else {
-                val nameStr = node.identifier ?: "Unnamed Node"
-                val icon = icons[node]
+                } else {
+                    val nameStr = node.identifier ?: "Unnamed Node"
+                    val icon = icons[node]
 
-                Box(modifier = Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
-                    if (icon != null && !isHovered) {
-                        Box(modifier = Modifier.fillMaxSize(1f)) { icon.content() }
-                    } else {
-                        AutoSizedText(
-                            text = "$nameStr$metricsString",
-                            color = Color.Black,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().padding(5.dp),
-                        )
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        if (icon != null && !isHovered) {
+                            icon.content()
+                        } else {
+                            AutoSizedText(
+                                text = "$nameStr$metricsString",
+                                color = Color.Black,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth().padding(Dimensions.spacingXs),
+                            )
+                        }
+
+                        // Progress bars on top
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.Bottom
+                        ) {
+                            getProgressBars(node).forEach { ProgressBar(it, getAnimatableTime) }
+                        }
                     }
                 }
             }
         }
 
-        node.children.forEach { drawElkNodes(it, nodeMetrics, focusedNode, hoveredNode, icons) }
+        node.containedEdges.forEach { edge ->
+            edge.labels.forEach { label ->
+                Box(
+                    Modifier.width(label.width.toFloat().dp)
+                        .height(label.height.toFloat().dp)
+                        .absoluteOffset(label.x.toFloat().dp, label.y.toFloat().dp)
+                        .border(1.dp, Color.Black)
+                        .background(Color.Transparent),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AutoSizedText(
+                        text = "${edgeCounts[edge]!!.value}",
+                        color = Color.Black,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+
+        node.children.forEach {
+            ElkNodes(it, nodeMetrics, edgeCounts, onClickNode, hoveredNode, getAnimatableTime, getProgressBars, icons)
+        }
     }
+}
+
+private fun DrawScope.drawArrow(
+    points: List<Offset>,
+    channelReady: Boolean,
+    channelType: ChannelType<*>,
+    backgroundColor: Color,
+) {
+    if (points.size < 2) {
+        return
+    }
+    val edgeColor = if (channelReady) DefaultColorPalette.greens._4 else DefaultColorPalette.reds._4
+    val strokeWidth = 2.dp.toPx()
+
+    val path =
+        Path().apply {
+            moveTo(points.first().x, points.first().y)
+            for (i in 1 until points.size) {
+                lineTo(points[i].x, points[i].y)
+            }
+        }
+    drawPath(path, edgeColor, style = Stroke(width = strokeWidth))
+
+    val end = points.last()
+    val prev = points[points.size - 2]
+    val angle = Math.toDegrees(atan2(end.y - prev.y, end.x - prev.x).toDouble()).toFloat()
+    drawArrowHead(
+        end = end,
+        angleDegrees = angle,
+        height = 12f.dp.toPx(),
+        width = 6f.dp.toPx(),
+        channelType = channelType,
+        color = edgeColor,
+        backgroundColor = backgroundColor,
+    )
 }
 
 fun DrawScope.drawElkEdges(
@@ -228,7 +352,53 @@ fun DrawScope.drawElkEdges(
 }
 
 @Composable
-fun drawLine(fieldName: String, fieldValue: String?) {
+fun GraphLegend(modifier: Modifier = Modifier) {
+    Box(
+        modifier =
+            modifier
+                .padding(Dimensions.spacingLg)
+                .background(MaterialTheme.colorScheme.background)
+                .border(Dimensions.strokeWidthThin, MaterialTheme.colorScheme.onBackground)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    true,
+                ) {} // intercepts clicks so clicking on legend doesn't move graph
+    ) {
+        Column(
+            modifier = modifier.padding(Dimensions.spacingMd),
+            verticalArrangement = Arrangement.spacedBy(Dimensions.spacingMd),
+        ) {
+            Text("Legend", fontWeight = FontWeight.Bold, fontSize = Dimensions.fontSizeSmall)
+
+            val backgroundColor = MaterialTheme.colorScheme.background
+            fun DrawScope.legendDrawEdge(channelType: ChannelType<*>, ready: Boolean) {
+                val legendPoints =
+                    listOf(
+                        Offset(0f, size.height / 2), // Start (Left-middle)
+                        Offset(size.width, size.height / 2), // End (Right-middle)
+                    )
+                drawArrow(legendPoints, ready, channelType, backgroundColor)
+            }
+            LegendItem("Open push channel") { legendDrawEdge(ChannelType.Push, true) }
+            LegendItem("Closed push channel") { legendDrawEdge(ChannelType.Push, false) }
+            LegendItem("Ready pull channel") { legendDrawEdge(ChannelType.Pull, true) }
+            LegendItem("Not ready pull channel") { legendDrawEdge(ChannelType.Pull, false) }
+        }
+    }
+}
+
+@Composable
+fun LegendItem(label: String, drawIcon: DrawScope.() -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Canvas(modifier = Modifier.size(width = Dimensions.spacingLg, height = Dimensions.spacingLg)) { drawIcon() }
+        Spacer(modifier = Modifier.width(Dimensions.spacingMd))
+        Text(text = label, fontSize = Dimensions.fontSizeSmall)
+    }
+}
+
+@Composable
+fun PropertyLine(fieldName: String, fieldValue: String?) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), // Add breathing room between rows
         horizontalArrangement = Arrangement.SpaceBetween, // Pushes Label left, Value right
@@ -256,9 +426,14 @@ fun drawLine(fieldName: String, fieldValue: String?) {
 }
 
 @Composable
-fun drawGroupDisplayProperty(group: GroupDisplayProperty, metricsPanel: MetricsPanelState, simulationName: String) {
+fun GroupDisplayProperty(
+    group: GroupDisplayProperty,
+    metricsPanel: MetricsPanelState,
+    simulationName: String,
+    modifier: Modifier = Modifier,
+) {
     key(group) {
-        Box(Modifier.fillMaxWidth()) {
+        Box(modifier.fillMaxWidth()) {
             Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                 Text(
                     text = group.name,
@@ -272,15 +447,17 @@ fun drawGroupDisplayProperty(group: GroupDisplayProperty, metricsPanel: MetricsP
                     for (property in group.list) {
                         key(property) {
                             when (property) {
-                                is GroupDisplayProperty ->
-                                    drawGroupDisplayProperty(property, metricsPanel, simulationName)
+                                is GroupDisplayProperty -> GroupDisplayProperty(property, metricsPanel, simulationName)
 
                                 is MetricGroupDisplayProperty -> {} // Possible future feature of small graphs
-                                is FieldDisplayProperty -> drawLine(property.fieldName, property.value)
+                                is FieldDisplayProperty -> PropertyLine(property.fieldName, property.value)
                                 is DoubleDisplayProperty ->
-                                    drawLine(property.label, "${"%.2f".format(property.value)}${property.unitSuffix}")
+                                    PropertyLine(
+                                        property.label,
+                                        "${"%.2f".format(property.value)}${property.unitSuffix}",
+                                    )
 
-                                is TextDisplayProperty -> drawLine(property.string, null)
+                                is TextDisplayProperty -> PropertyLine(property.string, null)
                             }
                         }
                     }
@@ -291,22 +468,24 @@ fun drawGroupDisplayProperty(group: GroupDisplayProperty, metricsPanel: MetricsP
 }
 
 @Composable
-fun drawDisplayPropertyPanel(
-    focusedNode: MutableState<ElkNode?>,
-    displayProperty: State<GroupDisplayProperty>,
+fun DisplayPropertyPanel(
+    node: NodeGroup,
+    onPanelClose: () -> Unit,
+    displayProperty: GroupDisplayProperty,
     metricsPanel: MetricsPanelState,
     simulationName: String,
 ) {
     Surface(modifier = Modifier.fillMaxSize(), tonalElevation = 1.dp) {
         Box(modifier = Modifier.fillMaxSize()) {
-            IconButton(
-                onClick = { focusedNode.value = null },
-                modifier = Modifier.align(Alignment.TopEnd).padding(2.dp),
-            ) {
+            IconButton(onClick = onPanelClose, modifier = Modifier.align(Alignment.TopEnd).padding(2.dp)) {
                 Icon(Icons.Default.Close, contentDescription = "Close Sidebar")
             }
-            Box(modifier = Modifier.fillMaxSize().padding(8.dp)) {
-                drawGroupDisplayProperty(displayProperty.value, metricsPanel, simulationName)
+            Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
+                GroupDisplayProperty(displayProperty, metricsPanel, simulationName, Modifier.weight(2f))
+                Spacer(Modifier.weight(1f))
+
+                Text("Defined At:", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Pannable(Modifier.fillMaxHeight(0.2f).fillMaxWidth()) { NodeStackTrace(node) }
             }
         }
     }
@@ -314,11 +493,18 @@ fun drawDisplayPropertyPanel(
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun GraphViewer(scenarioData: ScenarioLayout, focusedNode: MutableState<ElkNode?>, iconConfig: Map<ElkNode, NodeIcon>) {
+fun GraphViewer(
+    scenarioData: ScenarioLayout,
+    onClickNode: (ElkNode) -> Unit,
+    getAnimatableTime: (Unit) -> Instant,
+    metricsPanel: MetricsPanelState,
+    iconConfig: Map<ElkNode, NodeIcon>,
+) {
     var viewOffset by remember { mutableStateOf(Offset.Zero) }
     var scale by remember { mutableStateOf(1f) }
     var innerElementSize by remember { mutableStateOf(Size.Zero) }
     var outerElementSize by remember { mutableStateOf(Size.Zero) }
+    val hoveredNode = remember { mutableStateOf<ElkNode?>(null) }
 
     fun clampOffsetToKeepCanvasOnScreen() {
         // Keep 20% of the canvas on screen or keep the screen 20% canvas whichever is possible
@@ -389,7 +575,21 @@ fun GraphViewer(scenarioData: ScenarioLayout, focusedNode: MutableState<ElkNode?
             Canvas(Modifier.matchParentSize()) {
                 drawElkEdges(scenarioData.elkGraphRoot, backgroundColor, scenarioData.edgeStatuses)
             }
-            drawElkNodes(scenarioData.elkGraphRoot, scenarioData.nodeMetrics, focusedNode, icons = iconConfig)
+
+            fun getProgressBars(node: ElkNode): SnapshotStateSet<ProgressBar> {
+                val nodeGroup = scenarioData.getNodeGroupFromElkNode(node)!!
+                return metricsPanel.getProgressBars(nodeGroup)
+            }
+            ElkNodes(
+                scenarioData.elkGraphRoot,
+                scenarioData.nodeMetrics,
+                scenarioData.edgeCounts,
+                onClickNode,
+                hoveredNode,
+                getAnimatableTime,
+                { getProgressBars(it) },
+                iconConfig,
+            )
         }
     }
 }
@@ -400,23 +600,38 @@ fun SimpleGraphViewer(
     simulationName: String,
     // the data for graphing
     metricsPanelState: MetricsPanelState,
+
+    // get the current time in a way that animates between simulation timesteps, see SimulationModel getCurrentTime
+    getAnimatableTime: (Unit) -> Instant,
     iconProvider: IconProvider?,
 ) {
     key(metricsPanelState) {
         // Whether a side panel is open
-        val focusedNode: MutableState<ElkNode?> = remember { mutableStateOf(null) }
-        val elkGraph: ScenarioLayout = remember { ScenarioLayout(metricsPanelState.scenario, iconProvider) }
-        LaunchedEffect(metricsPanelState.latestTimeSeen) { elkGraph.refresh() }
-
+        var focusedNode by remember { mutableStateOf<ElkNode?>(null) }
+        val elkGraph = remember { ScenarioLayout(metricsPanelState.scenario, iconProvider) }
+        LaunchedEffect(metricsPanelState.latestTimeDisplayed) { elkGraph.refresh() }
         Column(modifier = Modifier.fillMaxHeight()) {
             Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                    GraphViewer(elkGraph, focusedNode, elkGraph.iconConfig)
+                    GraphViewer(
+                        elkGraph,
+                        { focusedNode = it },
+                        getAnimatableTime,
+                        metricsPanelState,
+                        elkGraph.iconConfig,
+                    )
+                    GraphLegend(modifier = Modifier.align(Alignment.BottomEnd))
                 }
-                if (focusedNode.value != null) {
-                    val mutableDisplayProperty = elkGraph.nodeDisplayProperties.getValue(focusedNode.value!!)
+                if (focusedNode?.isRoot == false) {
+                    val mutableDisplayProperty = elkGraph.nodeDisplayProperties.getValue(focusedNode!!)
                     Box(modifier = Modifier.width(480.dp).fillMaxHeight()) {
-                        drawDisplayPropertyPanel(focusedNode, mutableDisplayProperty, metricsPanelState, simulationName)
+                        DisplayPropertyPanel(
+                            elkGraph.getNodeGroupFromElkNode(focusedNode!!)!!,
+                            { focusedNode = null },
+                            mutableDisplayProperty.value,
+                            metricsPanelState,
+                            simulationName,
+                        )
                     }
                 }
             }

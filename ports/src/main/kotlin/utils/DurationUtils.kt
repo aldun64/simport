@@ -4,7 +4,7 @@ import java.text.DecimalFormat
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
 
-internal val DurationUnit.suffix
+val DurationUnit.suffix
     get() =
         when (this) {
             DurationUnit.NANOSECONDS -> "ns"
@@ -16,7 +16,7 @@ internal val DurationUnit.suffix
             DurationUnit.DAYS -> "d"
         }
 
-internal val Duration.toStringWithBiggestUnit: String
+val Duration.toStringWithBiggestUnit: String
     get() {
         if (isInfinite()) return toString()
 

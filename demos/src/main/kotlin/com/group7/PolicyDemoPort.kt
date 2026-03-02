@@ -5,13 +5,11 @@ import com.group7.channels.PushOutputChannel
 import com.group7.dsl.*
 import com.group7.generators.Delays
 import com.group7.generators.Generators
-import com.group7.metrics.InterDepartureTime
-import com.group7.metrics.Occupancy
+import com.group7.metrics.*
 import com.group7.policies.fork.ForkPolicy
 import com.group7.policies.generic_fj.RandomPolicy
 import com.group7.policies.generic_fj.RoundRobinPolicy
 import com.group7.policies.generic_fj.forkPolicy
-import com.group7.policies.queue.FIFOQueuePolicy
 import com.group7.policies.queue.QueuePolicy
 import com.group7.policies.queue.RandomQueuePolicy
 import com.group7.properties.Queue
@@ -23,63 +21,6 @@ import kotlin.time.Duration.Companion.seconds
 enum class DemoQueuePolicy(private val description: String) {
     RANDOM("Random") {
         override fun make() = RandomQueuePolicy<Vehicle>()
-    },
-    FIFO("FIFO") {
-        override fun make() = FIFOQueuePolicy<Vehicle>()
-    },
-    PRIORITISE_LARGE("Prioritise Large") {
-        override fun make() =
-            object : QueuePolicy<Vehicle> {
-                private var large = ArrayDeque<Vehicle>()
-                private var small = ArrayDeque<Vehicle>()
-
-                override val contents
-                    get() = large.asSequence() + small.asSequence()
-
-                override fun enqueue(obj: Vehicle) {
-                    if (obj.isLarge) {
-                        large.addLast(obj)
-                    } else {
-                        small.addLast(obj)
-                    }
-                }
-
-                override fun dequeue(): Vehicle {
-                    if (large.isNotEmpty()) {
-                        return large.removeFirst()
-                    }
-                    return small.removeFirst()
-                }
-
-                override fun reportOccupancy() = large.size + small.size
-            }
-    },
-    PRIORITISE_SMALL("Prioritise Small") {
-        override fun make() =
-            object : QueuePolicy<Vehicle> {
-                private var large = ArrayDeque<Vehicle>()
-                private var small = ArrayDeque<Vehicle>()
-
-                override val contents
-                    get() = small.asSequence() + large.asSequence()
-
-                override fun enqueue(obj: Vehicle) {
-                    if (obj.isLarge) {
-                        large.addLast(obj)
-                    } else {
-                        small.addLast(obj)
-                    }
-                }
-
-                override fun dequeue(): Vehicle {
-                    if (small.isNotEmpty()) {
-                        return small.removeFirst()
-                    }
-                    return large.removeFirst()
-                }
-
-                override fun reportOccupancy() = small.size + large.size
-            }
     };
 
     override fun toString() = description
@@ -165,11 +106,21 @@ fun policyDemoPort(queuePolicy: DemoQueuePolicy, forkPolicy: DemoForkPolicy) =
                         }
                         .thenJoin("Lane Join")
                 }
+                .track(ArrivalRate)
+                .track(Throughput)
+                .track(Utilisation)
+                .track(ResponseTime)
+                .track(ResidenceTime)
                 .thenSink("Departures")
         }
         .withMetrics {
+            trackGlobal(ArrivalRate)
+            trackGlobal(InterArrivalTime)
             trackGlobal(InterDepartureTime)
+            trackGlobal(ResidenceTime)
+            trackGlobal(ResponseTime)
             trackGlobal(Occupancy)
+            trackGlobal(Throughput)
         }
 
 private class SmartForkPolicy(val good: Boolean, val largeQueues: List<Queue<*>>, val smallQueues: List<Queue<*>>) :
