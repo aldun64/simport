@@ -46,6 +46,7 @@ private class MetricResults {
         if (value?.isNaN() == true) {
             return
         }
+        val valueString = "%.5g".format(value)
         if (lastTimeSeen < currentTime) {
             builder.appendLine(currentTime)
             lastTimeSeen = currentTime
@@ -55,8 +56,8 @@ private class MetricResults {
             when {
                 value == null && metricName == null -> "Sample"
                 value == null -> "$metricName Sample"
-                metricName == null -> "$value"
-                else -> "$metricName: $value"
+                metricName == null -> valueString
+                else -> "$metricName: $valueString"
             }
 
         builder.append('\t')
