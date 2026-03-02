@@ -24,7 +24,7 @@ sealed class InterDepartureTime(private val unit: DurationUnit) : InstantaneousM
 
     class Local(container: Container<*>, unit: DurationUnit = DurationUnit.SECONDS) : InterDepartureTime(unit) {
         init {
-            container.onEnter { notifySeen() }
+            container.onLeave { notifySeen() }
         }
     }
 
@@ -37,7 +37,7 @@ sealed class InterDepartureTime(private val unit: DurationUnit) : InstantaneousM
     }
 
     companion object : MetricFactory<Container<*>>, GlobalMetricFactory {
-        override fun create(node: Container<*>) = create(node, DurationUnit.SECONDS)
+        override fun create(node: Container<*>, scenario: Scenario) = create(node, DurationUnit.SECONDS)
 
         fun create(node: Container<*>, unit: DurationUnit): MetricGroup? {
             if (!node.supportsResidenceTime()) {
@@ -45,7 +45,7 @@ sealed class InterDepartureTime(private val unit: DurationUnit) : InstantaneousM
             }
             val raw = Local(node, unit)
             val cis = InstantaneousConfidenceIntervals(raw)
-            return MetricGroup("Latency (${unit.suffix})", node as NodeGroup, raw, cis.moments())
+            return MetricGroup("Inter-departure time (${unit.suffix})", node as NodeGroup, raw, cis.moments())
         }
 
         override fun create(scenario: Scenario) = create(scenario, DurationUnit.SECONDS)
@@ -53,7 +53,7 @@ sealed class InterDepartureTime(private val unit: DurationUnit) : InstantaneousM
         fun create(scenario: Scenario, unit: DurationUnit): MetricGroup {
             val raw = Global(scenario, unit)
             val cis = InstantaneousConfidenceIntervals(raw)
-            return MetricGroup("Latency (${unit.suffix})", null, raw, cis.moments())
+            return MetricGroup("Inter-departure time (${unit.suffix})", null, raw, cis.moments())
         }
     }
 }
