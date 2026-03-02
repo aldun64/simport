@@ -10,19 +10,19 @@ import io.kotest.core.spec.style.FunSpec
 
 class MetricGoldenTests :
     FunSpec({
-        test("Generate golden data for deterministic port") {
-            val scenario =
-                deterministicTestPort().withMetrics {
-                    trackAll(Occupancy)
-                    trackAll(InterDepartureTime)
-                    trackAll(ResponseTime)
-                    trackGlobal(Occupancy)
-                    trackGlobal(InterDepartureTime)
-                    trackGlobal(ResponseTime)
-                }
-
-            generateGoldenData(scenario, "src/test/kotlin/metrics/golden_data/deterministic")
-        }
+//        test("Generate golden data for deterministic port") {
+//            val scenario =
+//                deterministicTestPort().withMetrics {
+//                    trackAll(Occupancy)
+//                    trackAll(InterDepartureTime)
+//                    trackAll(ResponseTime)
+//                    trackGlobal(Occupancy)
+//                    trackGlobal(InterDepartureTime)
+//                    trackGlobal(ResponseTime)
+//                }
+//
+//            generateGoldenData(scenario, "src/test/kotlin/metrics/golden_data/deterministic")
+//        }
 
         test("Test against golden data for deterministic port") {
             val scenario =
