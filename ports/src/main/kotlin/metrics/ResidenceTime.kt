@@ -23,9 +23,8 @@ sealed class ResidenceTime(private val unit: DurationUnit) : InstantaneousMetric
 
     context(sim: Simulator)
     protected fun notifyEnter(obj: Any?) {
-        val existing = entryTimes.put(obj, contextOf<Simulator>().currentTime)
+        val existing = entryTimes.put(obj, sim.currentTime)
         check(existing == null) { alreadyEntered(obj) }
-        entryTimes[obj] = contextOf<Simulator>().currentTime
     }
 
     context(sim: Simulator)
