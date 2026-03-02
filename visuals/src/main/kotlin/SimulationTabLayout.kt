@@ -30,9 +30,7 @@ fun SimulationTabLayout(
     simulationName: String,
     metricsPanelState: MetricsPanelState,
     showResultsToolbar: Boolean = false,
-    getAnimatableTime: (Unit) -> Instant = {
-        metricsPanelState.latestTimeSeen
-    }, // TODO fix this once we have the latestDisplayedTime because latestTimeSeen gets updated even when the
+    getAnimatableTime: (Unit) -> Instant,
     // simulation is batched
     bottomBar: @Composable ColumnScope.() -> Unit = {},
 ) {

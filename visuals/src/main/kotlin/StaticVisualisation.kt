@@ -3,5 +3,6 @@ import components.MetricsPanelState
 
 @Composable
 fun StaticVisualisation(metricsPanelState: MetricsPanelState, simulationName: String = "Simulation") {
-    SimulationTabLayout(simulationName, metricsPanelState)
+    val latestTime = metricsPanelState.latestTimeSeen
+    SimulationTabLayout(simulationName, metricsPanelState, getAnimatableTime = { latestTime })
 }

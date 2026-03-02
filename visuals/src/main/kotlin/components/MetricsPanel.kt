@@ -50,6 +50,11 @@ class MetricsPanelState(val scenario: Scenario, private val redrawEveryNSamples:
         }
 
     /** Per-nodegroup delay queue events that are still ongoing */
+    private val bufferProgressBars: Map<NodeGroup, MutableList<ProgressBar>> =
+        scenario.allNodes.associateWith {
+            val list = mutableListOf()
+
+        }
     private val activeProgressBars: Map<NodeGroup, SnapshotStateSet<ProgressBar>> = buildMap {
         scenario.allNodes.forEach { node ->
             val sortedEvents = mutableStateSetOf<ProgressBar>()

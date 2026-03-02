@@ -541,7 +541,7 @@ fun SimpleGraphViewer(
         // Whether a side panel is open
         var focusedNode by remember { mutableStateOf<ElkNode?>(null) }
         val elkGraph = remember { ScenarioLayout(metricsPanelState.scenario) }
-        LaunchedEffect(metricsPanelState.latestTimeSeen) { elkGraph.refresh() }
+        LaunchedEffect(metricsPanelState.latestTimeDisplayed) { elkGraph.refresh() }
 
         Column(modifier = Modifier.fillMaxHeight()) {
             Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
