@@ -4,6 +4,8 @@ import com.group7.EventLog
 import com.group7.Scenario
 import com.group7.Simulator
 import com.group7.metrics.MetricGroup
+import io.kotest.core.spec.style.scopes.FunSpecContainerScope
+import io.kotest.datatest.withTests
 import java.nio.file.Path
 import kotlin.io.path.*
 import org.opentest4j.AssertionFailedError
@@ -13,13 +15,17 @@ private val inCI = System.getenv("CI").toBoolean()
 private val RESULTS_DIR = Path("src/test/resources/golden/")
 
 /** Compares against stored golden data */
-internal fun compareGoldenData(scenario: Scenario, testName: String) {
+context(scope: FunSpecContainerScope)
+suspend fun compareGoldenData(scenario: Scenario, testName: String) {
     val baseDir = RESULTS_DIR / testName
     val comparedFiles = mutableSetOf<Path>()
     val allResults = generateGoldenData(scenario)
     var missingFilesCreated = false
 
-    for ((metric, results) in allResults) {
+    scope.withTests<Map.Entry<MetricGroup, String>>(
+        { (metric) -> "${metric.name} (${metric.associatedNode?.label ?: "<global>"})" },
+        allResults.entries,
+    ) { (metric, results) ->
         val resultFile = baseDir / metric.name / ((metric.associatedNode?.label ?: "!global") + ".txt")
         comparedFiles.add(resultFile)
         if (!resultFile.exists()) {
@@ -29,7 +35,7 @@ internal fun compareGoldenData(scenario: Scenario, testName: String) {
             resultFile.parent.createDirectories()
             resultFile.writeText(results)
             missingFilesCreated = true
-            continue
+            return@withTests
         }
         val goldenResults = resultFile.readText()
         if (goldenResults.standardiseString() != results.standardiseString()) {

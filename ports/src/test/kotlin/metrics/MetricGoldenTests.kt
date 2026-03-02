@@ -9,7 +9,7 @@ import io.kotest.core.spec.style.FunSpec
 
 class MetricGoldenTests :
     FunSpec({
-        test("Test against golden data for deterministic port") {
+        context("Test against golden data for deterministic port") {
             val scenario =
                 deterministicTestPort().withMetrics {
                     trackAll(Occupancy)
