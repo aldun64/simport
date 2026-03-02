@@ -30,8 +30,8 @@ sealed class InterArrivalTime(private val unit: DurationUnit) : InstantaneousMet
 
     class Global(scenario: Scenario, unit: DurationUnit = DurationUnit.SECONDS) : InterArrivalTime(unit) {
         init {
-            for (sink in scenario.allNodes.asSequence().filterIsInstance<Source<*>>()) {
-                sink.onEmit { notifySeen() }
+            for (source in scenario.allNodes.asSequence().filterIsInstance<Source<*>>()) {
+                source.onEmit { notifySeen() }
             }
         }
     }
