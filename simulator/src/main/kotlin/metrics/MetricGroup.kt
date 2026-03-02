@@ -6,16 +6,9 @@ sealed interface ResultColumn {
     val label: String
 }
 
-data class MetricColumn(
-    override val label: String,
-    val metric: Metric?,
-    val format: String = "%.4f",
-) : ResultColumn
+data class MetricColumn(override val label: String, val metric: Metric?, val format: String = "%.4f") : ResultColumn
 
-data class LongColumn(
-    override val label: String,
-    val value: () -> Long?,
-) : ResultColumn
+data class LongColumn(override val label: String, val value: () -> Long?) : ResultColumn
 
 /* Includes the raw metric and its moments. Can have no associatedNode for global metrics */
 open class MetricGroup(val name: String, val associatedNode: NodeGroup?, val raw: Metric?, val moments: Moments?) {

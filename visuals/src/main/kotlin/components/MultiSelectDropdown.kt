@@ -65,7 +65,7 @@ fun <T> MultiSelectDropdown(
                             selectedOptions.removeAll(selectedOptions)
                         } else {
                             selectedOptions.addAll(options)
-                        },
+                        }
                     )
                 },
             )
