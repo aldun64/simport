@@ -50,6 +50,25 @@ fun DrawScope.drawArrowHead(
     backgroundColor: Color,
     channelType: ChannelType<*>,
 ) {
+    fun drawArcFromCenter(
+        color: Color,
+        arcDiameter: Float,
+        center: Offset,
+        ringThickness: Float,
+        startAngle: Float,
+        sweepAngle: Float,
+    ) {
+        val arcSize = Size(arcDiameter - ringThickness, arcDiameter - ringThickness)
+        drawArc(
+            brush = SolidColor(color),
+            startAngle = startAngle,
+            sweepAngle = sweepAngle,
+            useCenter = false,
+            topLeft = center - Offset(arcSize.width / 2, arcSize.height / 2),
+            size = arcSize,
+            style = Stroke(width = ringThickness, cap = StrokeCap.Butt),
+        )
+    }
     when (channelType) {
         ChannelType.Pull -> {
             withTransform({ rotate(degrees = angleDegrees, pivot = end) }) {
@@ -58,20 +77,8 @@ fun DrawScope.drawArrowHead(
                 // offset the circle so that it ends slightly before the box, making the shape of a hand
                 val circleCenter = Offset(end.x - width - 2.0f, end.y)
 
-                fun drawTwoThirdsArc(color: Color, arcDiameter: Float) {
-                    val arcSize = Size(arcDiameter - ringThickness, arcDiameter - ringThickness)
-                    drawArc(
-                        brush = SolidColor(color),
-                        startAngle = -120f,
-                        sweepAngle = 240f,
-                        useCenter = false,
-                        topLeft = circleCenter - Offset(arcSize.width / 2, arcSize.height / 2),
-                        size = arcSize,
-                        style = Stroke(width = ringThickness, cap = StrokeCap.Butt),
-                    )
-                }
-                drawTwoThirdsArc(color, (ringThickness * 4) * 2)
-                drawTwoThirdsArc(backgroundColor, (ringThickness * 3) * 2)
+                drawArcFromCenter(color, (ringThickness * 4) * 2, circleCenter, ringThickness, -120f, 240f)
+                drawArcFromCenter(backgroundColor, (ringThickness * 3) * 2, circleCenter, ringThickness, -120f, 240f)
 
                 drawCircle(color = color, radius = ringThickness * 2, center = circleCenter)
             }
@@ -87,6 +94,18 @@ fun DrawScope.drawArrowHead(
 
                 val radius = width / 2f
                 val circleCenter = Offset(end.x - radius, end.y)
+
+                val ringThickness = width / 4f
+                val ringDiameter = width + ringThickness * 2
+                val sweepAngle = 40f
+                drawArcFromCenter(
+                    backgroundColor,
+                    ringDiameter,
+                    circleCenter,
+                    ringThickness,
+                    180f - sweepAngle / 2f,
+                    sweepAngle,
+                )
                 drawCircle(color = color, radius = radius, center = circleCenter)
             }
         }
@@ -107,8 +126,7 @@ fun Modifier.exclusiveHover(node: ElkNode, hoveredNode: MutableState<ElkNode?>):
                 // consume events so doesn't interfere with panning around
                 if (isPointerInside && (hoveredNode.value?.width ?: Double.MAX_VALUE) >= node.width) {
                     hoveredNode.value = node
-                }
-                if (!isPointerInside && hoveredNode.value == node) {
+                } else if (!isPointerInside && hoveredNode.value == node) {
                     hoveredNode.value = null
                 }
             }
@@ -119,6 +137,7 @@ fun Modifier.exclusiveHover(node: ElkNode, hoveredNode: MutableState<ElkNode?>):
 fun ElkNodes(
     node: ElkNode,
     nodeMetrics: Map<ElkNode, State<Metrics>>,
+    edgeCounts: Map<ElkEdge, MutableState<Int>>,
     onClickNode: (ElkNode) -> Unit,
     hoveredNode: MutableState<ElkNode?>,
 ) {
@@ -164,7 +183,27 @@ fun ElkNodes(
             }
         }
 
-        node.children.forEach { ElkNodes(it, nodeMetrics, onClickNode, hoveredNode) }
+        node.containedEdges.forEach { edge ->
+            edge.labels.forEach { label ->
+                Box(
+                    Modifier.width(label.width.toFloat().dp)
+                        .height(label.height.toFloat().dp)
+                        .absoluteOffset(label.x.toFloat().dp, label.y.toFloat().dp)
+                        .border(1.dp, Color.Black)
+                        .background(Color.Transparent),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AutoSizedText(
+                        text = "${edgeCounts[edge]!!.value}",
+                        color = Color.Black,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+
+        node.children.forEach { ElkNodes(it, nodeMetrics, edgeCounts, onClickNode, hoveredNode) }
     }
 }
 
@@ -461,7 +500,13 @@ fun GraphViewer(scenarioData: ScenarioLayout, onClickNode: (ElkNode) -> Unit) {
             Canvas(Modifier.matchParentSize()) {
                 drawElkEdges(scenarioData.elkGraphRoot, backgroundColor, scenarioData.edgeStatuses)
             }
-            ElkNodes(scenarioData.elkGraphRoot, scenarioData.nodeMetrics, onClickNode, hoveredNode)
+            ElkNodes(
+                scenarioData.elkGraphRoot,
+                scenarioData.nodeMetrics,
+                scenarioData.edgeCounts,
+                onClickNode,
+                hoveredNode,
+            )
         }
     }
 }

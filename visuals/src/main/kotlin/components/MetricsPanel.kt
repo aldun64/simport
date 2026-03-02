@@ -32,6 +32,9 @@ class MetricsPanelState(val scenario: Scenario, private val redrawEveryNSamples:
     var latestTimeSeen by mutableStateOf(Instant.DISTANT_PAST)
         private set
 
+    var latestTimeDisplayed by mutableStateOf(Instant.DISTANT_PAST)
+        private set
+
     private var samplesSeen = 0
 
     /** Per-metric histograms for instantaneous metrics, recorded incrementally via onFire. */
@@ -102,6 +105,7 @@ class MetricsPanelState(val scenario: Scenario, private val redrawEveryNSamples:
                 metricData.getValue(metric).addAll(buffered)
             }
         }
+        latestTimeDisplayed = latestTimeSeen
         buffer.values.forEach { it.clear() }
         samplesSinceRedraw = 0
     }
