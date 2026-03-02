@@ -138,7 +138,7 @@ fun ProgressBar(event: ProgressBar, getAnimatableTime: (Unit) -> Instant) {
             modifier =
                 Modifier.fillMaxWidth(1.0f - percentageOfTimeRemaining.toFloat())
                     .fillMaxHeight()
-                    .background(MaterialTheme.colorScheme.primary)
+                    .background(DefaultColorPalette.primaries._7)
         )
         AutoSizedText(
             "${event.label}: ${remainingDuration.toStringWithBiggestUnit} / ${totalDuration.toStringWithBiggestUnit}"
@@ -225,10 +225,7 @@ fun ElkNodes(
                         }
 
                         // Progress bars on top
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.Bottom
-                        ) {
+                        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
                             getProgressBars(node).forEach { ProgressBar(it, getAnimatableTime) }
                         }
                     }
