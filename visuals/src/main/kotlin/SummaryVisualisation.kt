@@ -6,15 +6,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.unit.dp
 import com.group7.metrics.InstantaneousMetric
 import com.group7.metrics.MetricGroup
 import components.*
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableMap
-import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toPersistentSet
 import utils.GLOBAL_NODE_LABEL
@@ -26,66 +23,6 @@ private enum class ChartViewMode(val label: String) {
     Raw("Raw"),
     Average("Average"),
     Histogram("Histogram"),
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun <T> MultiSelectDropdown(
-    label: String,
-    options: List<T>,
-    selectedOptions: PersistentSet<T>,
-    onSelectionChange: (PersistentSet<T>) -> Unit,
-    optionLabel: (T) -> String,
-    modifier: Modifier = Modifier,
-) {
-    var expanded by remember { mutableStateOf(false) }
-
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }, modifier = modifier) {
-        OutlinedTextField(
-            value = "$label (${selectedOptions.size})",
-            onValueChange = {},
-            readOnly = true,
-            enabled = false,
-            label = { Text(label) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-            colors =
-                OutlinedTextFieldDefaults.colors(
-                    disabledTextColor = MaterialTheme.colorScheme.onSurface,
-                    disabledBorderColor = MaterialTheme.colorScheme.outline,
-                    disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                ),
-            modifier =
-                Modifier.menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                    .pointerHoverIcon(PointerIcon.Default, overrideDescendants = true),
-        )
-
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { option ->
-                val isSelected = option in selectedOptions
-                DropdownMenuItem(
-                    text = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Dimensions.spacingSm),
-                        ) {
-                            Checkbox(checked = isSelected, onCheckedChange = null)
-                            Text(optionLabel(option))
-                        }
-                    },
-                    onClick = {
-                        val newSelection =
-                            if (isSelected) {
-                                selectedOptions.remove(option)
-                            } else {
-                                selectedOptions.add(option)
-                            }
-                        onSelectionChange(newSelection)
-                    },
-                )
-            }
-        }
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -130,6 +67,7 @@ fun SummaryVisualisation(simulations: ImmutableMap<String, MetricsPanelState>) {
             // previously selected scenarios don't exist, or after manually deselecting everything).
             if (intersection.isEmpty()) validScenarios else intersection
         }
+    val hasRaw = groups.values.any { it.raw != null }
     val hasMoments = groups.values.any { it.moments != null }
     val isInstantaneous = groups.values.any { it.raw is InstantaneousMetric }
 
@@ -141,17 +79,19 @@ fun SummaryVisualisation(simulations: ImmutableMap<String, MetricsPanelState>) {
     val histogramHasData =
         isInstantaneous &&
             groups.entries.any { (simName, group) ->
-                simulations[simName]?.let { (it.getHistogram(group.raw)?.totalCount ?: 0) > 0 } == true
+                simulations[simName]?.let { metricsPanelState ->
+                    (group.raw?.let { metricsPanelState.getHistogram(it) }?.totalCount ?: 0) > 0
+                } == true
             }
 
     val availableModes = buildList {
-        add(ChartViewMode.Raw)
+        if (hasRaw) add(ChartViewMode.Raw)
         if (hasMoments) add(ChartViewMode.Average)
         if (isInstantaneous) add(ChartViewMode.Histogram)
     }
     val modeEnabled =
         mapOf(
-            ChartViewMode.Raw to true,
+            ChartViewMode.Raw to hasRaw,
             ChartViewMode.Average to averageHasData,
             ChartViewMode.Histogram to histogramHasData,
         )
@@ -199,7 +139,6 @@ fun SummaryVisualisation(simulations: ImmutableMap<String, MetricsPanelState>) {
                     options = validScenarios.sorted(),
                     selectedOptions = effectiveScenarios,
                     onSelectionChange = { selectedScenarios = it },
-                    optionLabel = { it },
                 )
             }
 
@@ -240,27 +179,27 @@ fun SummaryVisualisation(simulations: ImmutableMap<String, MetricsPanelState>) {
                         }
                     }
                 }
-                if (viewMode == ChartViewMode.Average) {
-                    LabeledSwitch("Show CI", checked = showCi, onCheckedChange = { showCi = it })
-                }
-                if (viewMode == ChartViewMode.Histogram) {
-                    LabeledSlider(
-                        value = (numBins ?: 25).toFloat(),
-                        onValueChange = { numBins = it.roundToInt() },
-                        valueRange = 3f..100f,
-                        steps = 96,
-                        minLabel = "3",
-                        maxLabel = "100",
-                        valueLabel = "Bins: ${numBins ?: "Auto"}",
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(
-                        onClick = { numBins = null },
-                        enabled = numBins != null,
-                        modifier = Modifier.alpha(if (numBins != null) 1f else 0f),
-                    ) {
-                        Text("Auto")
-                    }
+            }
+            if (viewMode == ChartViewMode.Average) {
+                LabeledSwitch("Show CI", checked = showCi, onCheckedChange = { showCi = it })
+            }
+            if (viewMode == ChartViewMode.Histogram) {
+                LabeledSlider(
+                    value = (numBins ?: 25).toFloat(),
+                    onValueChange = { numBins = it.roundToInt() },
+                    valueRange = 3f..100f,
+                    steps = 96,
+                    minLabel = "3",
+                    maxLabel = "100",
+                    valueLabel = "Bins: ${numBins ?: "Auto"}",
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                    onClick = { numBins = null },
+                    enabled = numBins != null,
+                    modifier = Modifier.alpha(if (numBins != null) 1f else 0f),
+                ) {
+                    Text("Auto")
                 }
             }
         }

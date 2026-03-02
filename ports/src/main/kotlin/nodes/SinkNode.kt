@@ -3,8 +3,8 @@ package com.group7.nodes
 import com.group7.Simulator
 import com.group7.channels.PushInputChannel
 import com.group7.channels.onReceive
-import com.group7.properties.GlobalSink
 import com.group7.properties.LossSink
+import com.group7.properties.OutputSink
 import com.group7.properties.Sink
 
 sealed class DefaultSinkNode<InputT>(label: String, source: PushInputChannel<InputT>) :
@@ -31,7 +31,7 @@ sealed class DefaultSinkNode<InputT>(label: String, source: PushInputChannel<Inp
 }
 
 class SinkNode<InputT>(label: String, source: PushInputChannel<InputT>) :
-    DefaultSinkNode<InputT>(label, source), GlobalSink<InputT>
+    DefaultSinkNode<InputT>(label, source), OutputSink<InputT>
 
 class LossSinkNode<InputT>(label: String, source: PushInputChannel<InputT>) :
     DefaultSinkNode<InputT>(label, source), LossSink<InputT>

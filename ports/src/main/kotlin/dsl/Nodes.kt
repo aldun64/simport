@@ -23,15 +23,15 @@ fun <T> arrivals(label: String, generator: Generator<T>): RegularNodeBuilder<Arr
     sourceBuilder(ChannelType.Push) { ArrivalNode(label, it, generator) }
 
 context(_: ScenarioBuilderScope)
-fun <T> arrivalsWithLoss(label: String, generator: Generator<T>): Connection<T, ChannelType.Push> {
-    val connection = newPushConnection<T>()
+fun <T> arrivalsWithLoss(label: String, generator: Generator<T>): NodeBuilder<T, ChannelType.Push> {
+    lateinit var output: NodeBuilder<T, ChannelType.Push>
     arrivals(label, generator)
         .thenFork(
             "$label loss fork",
-            listOf({ lane1 -> lane1.thenConnect(connection) }, { lane2 -> lane2.thenLossSink("$label loss sink") }),
+            listOf({ lane1 -> output = lane1 }, { lane2 -> lane2.thenLossSink("$label loss sink") }),
             policy = forkPolicy(FirstAvailablePolicy()),
         )
-    return connection
+    return output
 }
 
 fun <T> NodeBuilder<T, *>.thenDelay(
@@ -128,6 +128,13 @@ fun <MainInputT, SideInputT, OutputT, ChannelT : ChannelType<ChannelT>> NodeBuil
 ): RegularNodeBuilder<MatchNode<MainInputT, SideInputT, OutputT, ChannelT>, OutputT, ChannelT> =
     zip(this.channelType, this, side) { inputA, inputB, output -> MatchNode(label, inputA, inputB, output, combiner) }
 
+fun <T> NodeBuilder<T, *>.thenBoundedQueue(
+    label: String,
+    capacity: Int,
+    policy: QueuePolicy<T> = FIFOQueuePolicy(),
+): RegularNodeBuilder<BoundedQueueNode<T>, T, ChannelType.Pull> =
+    asPush().then(ChannelType.Pull) { input, output -> BoundedQueueNode(label, input, output, capacity, policy) }
+
 /**
  * Attaches an unbuffered queue (infinite capacity) into the builder chain, which can then be continued after this call.
  *
@@ -197,6 +204,10 @@ fun <InputT, MainOutputT, SideOutputT, ChannelT : ChannelType<ChannelT>> NodeBui
 fun <T> NodeBuilder<T, *>.thenSink(label: String): SinkNode<T> =
     asPush().thenTerminal { input -> SinkNode(label, input) }
 
+/**
+ * Attaches a loss sink, a special loss node that is hidden from certain metrics, to be used to simulate loss / dropped
+ * items
+ */
 fun <T> NodeBuilder<T, *>.thenLossSink(label: String): LossSinkNode<T> =
     asPush().thenTerminal { input -> LossSinkNode(label, input) }
 
