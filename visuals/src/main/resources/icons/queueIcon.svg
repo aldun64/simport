@@ -1,5 +1,5 @@
 <svg width="200" height="200" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-    <rect x="0" y="0" width="200" height="200" fill="#1b5e20" stroke-width="2"/>
+    <rect x="0" y="0" width="200" height="200" fill="#449a21" stroke-width="2"/>
 
     <!-- Scaled & centered vertical queue bars -->
     <line x1="40" y1="50" x2="40" y2="150" stroke="#0a2b0d" stroke-width="16"/>
