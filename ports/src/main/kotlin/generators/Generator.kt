@@ -5,6 +5,7 @@ import com.group7.FieldDisplayProperty
 import com.group7.GroupDisplayProperty
 import com.group7.utils.suffix
 import com.group7.utils.toStringWithBiggestUnit
+import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
 import kotlin.time.toDuration
@@ -53,8 +54,10 @@ object Delays {
         return DelayProvider(displayProperty) { delay }
     }
 
-    fun exponential(lambda: Double, unit: DurationUnit): DelayProvider {
+    fun exponential(lambda: Double, unit: DurationUnit, seed: Int = Random.nextInt()): DelayProvider {
         val stream = MRG32k3a() // random number stream
+        stream.setSeed(LongArray(6) { seed.toLong() })
+
         val expGen = ExponentialGen(stream, lambda) // exponential distribution
         val displayProperty =
             GroupDisplayProperty(
@@ -64,13 +67,13 @@ object Delays {
         return DelayProvider(displayProperty) { expGen.nextDouble().toDuration(unit) }
     }
 
-    fun exponentialWithMean(mean: Duration): DelayProvider {
+    fun exponentialWithMean(mean: Duration, seed: Int = Random.nextInt()): DelayProvider {
         val displayProperty =
             GroupDisplayProperty(
                 "Exponential Delay Provider",
                 FieldDisplayProperty("Mean", mean.toStringWithBiggestUnit),
             )
-        val exp = exponential(1 / mean.toDouble(DurationUnit.SECONDS), DurationUnit.SECONDS)
+        val exp = exponential(1 / mean.toDouble(DurationUnit.SECONDS), DurationUnit.SECONDS, seed = seed)
         return DelayProvider(displayProperty, { exp.nextDelay() })
     }
 }

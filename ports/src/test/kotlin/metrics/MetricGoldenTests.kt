@@ -7,11 +7,13 @@ import com.group7.utils.compareGoldenData
 import com.group7.utils.deterministicTestPort
 import io.kotest.core.spec.style.FunSpec
 
+private const val SEED = 8086
+
 class MetricGoldenTests :
     FunSpec({
         context("Test against golden data for deterministic port") {
             val scenario =
-                deterministicTestPort().withMetrics {
+                deterministicTestPort(SEED).withMetrics {
                     trackAll(Occupancy)
                     trackAll(InterDepartureTime)
                     trackAll(ResponseTime)
