@@ -204,6 +204,10 @@ fun <InputT, MainOutputT, SideOutputT, ChannelT : ChannelType<ChannelT>> NodeBui
 fun <T> NodeBuilder<T, *>.thenSink(label: String): SinkNode<T> =
     asPush().thenTerminal { input -> SinkNode(label, input) }
 
+/**
+ * Attaches a loss sink, a special loss node that is hidden from certain metrics, to be used to simulate loss / dropped
+ * items
+ */
 fun <T> NodeBuilder<T, *>.thenLossSink(label: String): LossSinkNode<T> =
     asPush().thenTerminal { input -> LossSinkNode(label, input) }
 
