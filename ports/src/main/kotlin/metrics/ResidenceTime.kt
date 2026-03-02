@@ -7,7 +7,6 @@ import com.group7.properties.Container
 import com.group7.properties.Sink
 import com.group7.properties.Source
 import com.group7.utils.suffix
-import java.util.*
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
 import kotlin.time.Instant
@@ -15,7 +14,6 @@ import kotlin.time.Instant
 sealed class ResidenceTime(private val unit: DurationUnit) : InstantaneousMetric() {
     private val entryTimes = mutableMapOf<Any?, Instant>()
     private val totalDurations = mutableMapOf<Any?, Duration>()
-    private val allDeparted = Collections.newSetFromMap<Any?>(WeakHashMap())
 
     protected abstract fun alreadyEntered(obj: Any?): String
 
@@ -41,10 +39,6 @@ sealed class ResidenceTime(private val unit: DurationUnit) : InstantaneousMetric
         // TODO do we want to report for things which never entered? ask Giuliano
         val totalDuration = totalDurations.remove(obj) ?: return
         notify(sim.currentTime, totalDuration.toDouble(unit))
-
-        check(allDeparted.add(obj)) {
-            "Object $obj left the simulation twice! Make sure to use unique objects to allow calculating residence time"
-        }
     }
 
     class Local(private val container: Container<*>, scenario: Scenario, unit: DurationUnit = DurationUnit.SECONDS) :
