@@ -19,11 +19,6 @@ class MetricGoldenTests :
                     trackGlobal(InterDepartureTime)
                     trackGlobal(ResponseTime)
                 }
-            compareGoldenData(
-                scenario,
-                metricNames = listOf("Occupancy"),
-                folderPath = "src/test/kotlin/metrics/golden_data/deterministic",
-                deleteTempFiles = true,
-            )
+            compareGoldenData(scenario, "MetricGoldenTests")
         }
-    }) {}
+    })
