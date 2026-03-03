@@ -3,7 +3,6 @@ package com.group7.performance
 import com.group7.EventLog
 import com.group7.Simulator
 import com.group7.generatePort
-import com.group7.utils.WriteOutMetricsReporter
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.doubles.shouldBeAtLeast
 import kotlin.time.DurationUnit
@@ -27,7 +26,7 @@ class Port1Tests :
                 val numTrucks = 10_000
                 val scenario = generatePort(numTrucks = numTrucks).first
 
-                val simulator = Simulator(countingLogger, scenario, WriteOutMetricsReporter(scenario))
+                val simulator = Simulator(countingLogger, scenario)
                 while (!simulator.isFinished) {
                     simulator.nextStep()
                 }
