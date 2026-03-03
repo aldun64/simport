@@ -32,4 +32,6 @@ class DelayNode<T>(
             }
         }
     }
+
+    override fun properties() = listOf(delayProvider.displayProperty)
 }
