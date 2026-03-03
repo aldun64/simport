@@ -1,9 +1,5 @@
-package com.group7.performance
+package com.group7
 
-import com.group7.EventLog
-import com.group7.Simulator
-import com.group7.generatePort
-import com.group7.utils.WriteOutMetricsReporter
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.doubles.shouldBeAtLeast
 import kotlin.time.DurationUnit
@@ -24,16 +20,16 @@ class Port1Tests :
             val countingLogger = CountingLogger()
             val duration = measureTime {
                 // Code you want to measure
-                val numTrucks = 10_000
-                val scenario = generatePort(numTrucks = numTrucks).first
+                val numTrucks = 100_000
 
-                val simulator = Simulator(countingLogger, scenario, WriteOutMetricsReporter(scenario))
+                val (scenario, _) = generatePort(numTrucks = numTrucks)
+                val simulator = Simulator(countingLogger, scenario)
                 while (!simulator.isFinished) {
                     simulator.nextStep()
                 }
             }
             val eventsPerSecond = countingLogger.count.toDouble() / duration.toDouble(DurationUnit.SECONDS)
             eventsPerSecond shouldBeAtLeast 1_000_000.0
-            print("\nActual events per second = ${eventsPerSecond.toInt()}\n\n")
+            print("\nActual events per second = $eventsPerSecond\n\n")
         }
     })
