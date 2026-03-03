@@ -74,6 +74,7 @@ private fun generateGoldenData(scenario: Scenario): Map<MetricGroup, String> {
 
 /** Clean up EOL differences between OSs, and standardises the string to be comparable */
 private fun String.standardiseString(): String {
+    // Trim nonprintable characters, line separator, and trailing whitespace
     return this.trim { it <= ' ' }.convertLineSeparators().trimTrailingWhitespacesAndAddNewlineAtEOF()
 }
 
