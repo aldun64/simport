@@ -13,8 +13,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshots.SnapshotStateSet
@@ -109,156 +107,6 @@ fun DrawScope.drawArrowHead(
                 )
                 drawCircle(color = color, radius = radius, center = circleCenter)
             }
-        }
-    }
-}
-
-@Composable
-fun ProgressBar(event: ProgressBar, getAnimatableTime: () -> Instant) {
-    Box(
-        Modifier.fillMaxWidth()
-            .height(Dimensions.spacingMd)
-            .border(Dimensions.strokeWidthExtraThin, Color.Black)
-            .padding(Dimensions.strokeWidthExtraThin)
-            .background(MaterialTheme.colorScheme.background),
-        Alignment.CenterStart,
-    ) {
-        Box(
-            modifier =
-                Modifier.fillMaxWidth(1.0f - event.percentageRemaining(getAnimatableTime()).toFloat())
-                    .fillMaxHeight()
-                    .background(MaterialTheme.colorScheme.primary)
-        )
-        AutoSizedText(
-            "${event.label}: ${event.duration().toStringWithBestUnit()}",
-            modifier = Modifier.align(Alignment.Center),
-        )
-    }
-}
-
-/**
- * Detects if the current node is hovered and, if it's smaller than the currently hovered node, sets the hovered node to
- * be this node.
- */
-fun Modifier.exclusiveHover(node: ElkNode, hoveredNode: MutableState<ElkNode?>): Modifier =
-    this.pointerInput(node) {
-        awaitPointerEventScope {
-            while (true) {
-                val event = awaitPointerEvent(PointerEventPass.Main)
-                val isPointerInside = size.toIntRect().toRect().contains(event.changes.first().position)
-                // Semi-hack to figure out if we're the smallest node being hovered, this does not
-                // consume events so doesn't interfere with panning around
-                if (isPointerInside && (hoveredNode.value?.width ?: Double.MAX_VALUE) >= node.width) {
-                    hoveredNode.value = node
-                } else if (!isPointerInside && hoveredNode.value == node) {
-                    hoveredNode.value = null
-                }
-            }
-        }
-    }
-
-@Composable
-fun ElkNodes(
-    node: ElkNode,
-    nodeMetrics: Map<ElkNode, State<Metrics>>,
-    edgeCounts: Map<ElkEdge, MutableState<Int>>,
-    onClickNode: (ElkNode) -> Unit,
-    hoveredNode: MutableState<ElkNode?>,
-    getAnimatableTime: () -> Instant,
-    getProgressBars: (ElkNode) -> SnapshotStateSet<ProgressBar>,
-    icons: Map<ElkNode, NodeIcon>,
-    enableIcons: Boolean,
-) {
-    val isHovered = hoveredNode.value == node && !node.isRoot
-    Box(
-        modifier =
-            Modifier.wrapContentSize(unbounded = true)
-                .absoluteOffset(node.x.dp, node.y.dp)
-                .requiredSize(node.width.dp, node.height.dp)
-                .exclusiveHover(node, hoveredNode)
-                .clickable(
-                    interactionSource = remember(node) { MutableInteractionSource() },
-                    indication = null,
-                    enabled = !node.isRoot,
-                    onClick = { onClickNode(node) },
-                ),
-        contentAlignment = Alignment.TopStart,
-    ) {
-        Box(
-            Modifier.fillMaxSize()
-                .background(if (isHovered) Color.LightGray.copy(alpha = 0.5f) else Color.Transparent)
-                .border(Dimensions.borderWidthThin, MaterialTheme.colorScheme.onBackground)
-        ) {
-            if (!node.isRoot) {
-                val metricsString =
-                    nodeMetrics.getValue(node).value.toString().let { if (it.isEmpty()) it else "\n$it" }
-                if (node.children.isNotEmpty()) {
-                    Box(
-                        modifier = Modifier.fillMaxSize().background(Color.Transparent),
-                        contentAlignment = Alignment.TopStart,
-                    ) {
-                        if (node.identifier != null) {
-                            Text(text = "${node.identifier}$metricsString", fontSize = 24.sp)
-                        }
-                    }
-                } else if (enableIcons && !isHovered && icons[node] != null) {
-                    icons.getValue(node).content()
-                } else {
-                    val nameStr = node.identifier ?: "Unnamed Node"
-                    AutoSizedText(
-                        text = "$nameStr$metricsString",
-                        color = Color.Black,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(Dimensions.spacingXs).align(Alignment.Center),
-                    )
-                }
-            }
-        }
-
-        // Progress bars under node
-        if (node.children.isEmpty()) {
-            val progressBars = getProgressBars(node).filter { it.shouldShow(getAnimatableTime()) }
-            Box(Modifier.fillMaxWidth().absoluteOffset(y = node.height.dp + Dimensions.spacingXs)) {
-                progressBars.minByOrNull { it.endTime }?.let { ProgressBar(it, getAnimatableTime) }
-            }
-        }
-
-        node.containedEdges.forEach { edge ->
-            edge.labels.forEach { label ->
-                Box(
-                    Modifier.width(label.width.toFloat().dp)
-                        .height(label.height.toFloat().dp)
-                        .absoluteOffset(label.x.toFloat().dp, label.y.toFloat().dp)
-                        .border(1.dp, Color.Black)
-                        .background(Color.Transparent),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    AutoSizedText(
-                        text =
-                            edgeCounts
-                                .getValue(edge)
-                                .value
-                                .toRateStringWithBestUnit(getAnimatableTime() - Simulator.START_TIME, dp = 1),
-                        color = Color.Black,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-        }
-
-        node.children.forEach {
-            ElkNodes(
-                it,
-                nodeMetrics,
-                edgeCounts,
-                onClickNode,
-                hoveredNode,
-                getAnimatableTime,
-                getProgressBars,
-                icons,
-                enableIcons,
-            )
         }
     }
 }
@@ -414,95 +262,151 @@ fun LegendToggle(text: String, enabled: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-fun PropertyLine(fieldName: String, fieldValue: String?) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), // Add breathing room between rows
-        horizontalArrangement = Arrangement.SpaceBetween, // Pushes Label left, Value right
-        verticalAlignment = Alignment.CenterVertically,
+fun ProgressBar(event: ProgressBar, getAnimatableTime: () -> Instant) {
+    Box(
+        Modifier.fillMaxWidth()
+            .height(Dimensions.spacingMd)
+            .border(Dimensions.strokeWidthExtraThin, Color.Black)
+            .padding(Dimensions.strokeWidthExtraThin)
+            .background(MaterialTheme.colorScheme.background),
+        Alignment.CenterStart,
     ) {
-        Text(
-            text = "${fieldName}${if (fieldValue == null) "" else ":"}",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f), // Let label take available space if needed
+        Box(
+            modifier =
+                Modifier.fillMaxWidth(1.0f - event.percentageRemaining(getAnimatableTime()).toFloat())
+                    .fillMaxHeight()
+                    .background(MaterialTheme.colorScheme.primary)
         )
-
-        if (fieldValue != null) {
-            Text(
-                text = fieldValue,
-                style =
-                    MaterialTheme.typography.bodyMedium.copy(
-                        fontFeatureSettings = "tnum",
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
+        AutoSizedText(
+            "${event.label}: ${event.duration().toStringWithBestUnit()}",
+            modifier = Modifier.align(Alignment.Center),
+        )
     }
 }
 
-@Composable
-fun GroupDisplayProperty(
-    group: GroupDisplayProperty,
-    metricsPanel: MetricsPanelState,
-    simulationName: String,
-    modifier: Modifier = Modifier,
-) {
-    key(group) {
-        Box(modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                Text(
-                    text = group.name,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(bottom = 4.dp),
-                )
-
-                Column(modifier = Modifier.fillMaxWidth().padding(start = 12.dp)) {
-                    for (property in group.list) {
-                        key(property) {
-                            when (property) {
-                                is GroupDisplayProperty -> GroupDisplayProperty(property, metricsPanel, simulationName)
-
-                                is MetricGroupDisplayProperty -> {} // Possible future feature of small graphs
-                                is FieldDisplayProperty -> PropertyLine(property.fieldName, property.value)
-                                is DoubleDisplayProperty ->
-                                    PropertyLine(
-                                        property.label,
-                                        "${"%.2f".format(property.value)}${property.unitSuffix}",
-                                    )
-
-                                is TextDisplayProperty -> PropertyLine(property.string, null)
-                            }
-                        }
-                    }
+/**
+ * Detects if the current node is hovered and, if it's smaller than the currently hovered node, sets the hovered node to
+ * be this node.
+ */
+fun Modifier.exclusiveHover(node: ElkNode, hoveredNode: MutableState<ElkNode?>): Modifier =
+    this.pointerInput(node) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Main)
+                val isPointerInside = size.toIntRect().toRect().contains(event.changes.first().position)
+                // Semi-hack to figure out if we're the smallest node being hovered, this does not
+                // consume events so doesn't interfere with panning around
+                if (isPointerInside && (hoveredNode.value?.width ?: Double.MAX_VALUE) >= node.width) {
+                    hoveredNode.value = node
+                } else if (!isPointerInside && hoveredNode.value == node) {
+                    hoveredNode.value = null
                 }
             }
         }
     }
-}
 
 @Composable
-fun DisplayPropertyPanel(
-    node: NodeGroup,
-    onPanelClose: () -> Unit,
-    displayProperty: GroupDisplayProperty,
-    metricsPanel: MetricsPanelState,
-    simulationName: String,
+fun ElkNodes(
+    node: ElkNode,
+    nodeMetrics: Map<ElkNode, State<Metrics>>,
+    edgeCounts: Map<ElkEdge, MutableState<Int>>,
+    onClickNode: (ElkNode) -> Unit,
+    hoveredNode: MutableState<ElkNode?>,
+    getAnimatableTime: () -> Instant,
+    getProgressBars: (ElkNode) -> SnapshotStateSet<ProgressBar>,
+    icons: Map<ElkNode, NodeIcon>,
+    enableIcons: Boolean,
 ) {
-    Surface(modifier = Modifier.fillMaxSize(), tonalElevation = 1.dp) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            IconButton(onClick = onPanelClose, modifier = Modifier.align(Alignment.TopEnd).padding(2.dp)) {
-                Icon(Icons.Default.Close, contentDescription = "Close Sidebar")
+    val isHovered = hoveredNode.value == node && !node.isRoot
+    Box(
+        modifier =
+            Modifier.wrapContentSize(unbounded = true)
+                .absoluteOffset(node.x.dp, node.y.dp)
+                .requiredSize(node.width.dp, node.height.dp)
+                .exclusiveHover(node, hoveredNode)
+                .clickable(
+                    interactionSource = remember(node) { MutableInteractionSource() },
+                    indication = null,
+                    enabled = !node.isRoot,
+                    onClick = { onClickNode(node) },
+                ),
+        contentAlignment = Alignment.TopStart,
+    ) {
+        Box(
+            Modifier.fillMaxSize()
+                .background(if (isHovered) Color.LightGray.copy(alpha = 0.5f) else Color.Transparent)
+                .border(Dimensions.borderWidthThin, MaterialTheme.colorScheme.onBackground)
+        ) {
+            if (!node.isRoot) {
+                val metricsString =
+                    nodeMetrics.getValue(node).value.toString().let { if (it.isEmpty()) it else "\n$it" }
+                if (node.children.isNotEmpty()) {
+                    Box(
+                        modifier = Modifier.fillMaxSize().background(Color.Transparent),
+                        contentAlignment = Alignment.TopStart,
+                    ) {
+                        if (node.identifier != null) {
+                            Text(text = "${node.identifier}$metricsString", fontSize = 24.sp)
+                        }
+                    }
+                } else if (enableIcons && !isHovered && icons[node] != null) {
+                    icons.getValue(node).content()
+                } else {
+                    val nameStr = node.identifier ?: "Unnamed Node"
+                    AutoSizedText(
+                        text = "$nameStr$metricsString",
+                        color = Color.Black,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(Dimensions.spacingXs).align(Alignment.Center),
+                    )
+                }
             }
-            Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
-                GroupDisplayProperty(displayProperty, metricsPanel, simulationName, Modifier.weight(2f))
-                Spacer(Modifier.weight(1f))
+        }
 
-                Text("Defined At:", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Pannable(Modifier.fillMaxHeight(0.2f).fillMaxWidth()) { NodeStackTrace(node) }
+        // Progress bars under node
+        if (node.children.isEmpty()) {
+            val progressBars = getProgressBars(node).filter { it.shouldShow(getAnimatableTime()) }
+            Box(Modifier.fillMaxWidth().absoluteOffset(y = node.height.dp + Dimensions.spacingXs)) {
+                progressBars.minByOrNull { it.endTime }?.let { ProgressBar(it, getAnimatableTime) }
             }
+        }
+
+        node.containedEdges.forEach { edge ->
+            edge.labels.forEach { label ->
+                Box(
+                    Modifier.width(label.width.toFloat().dp)
+                        .height(label.height.toFloat().dp)
+                        .absoluteOffset(label.x.toFloat().dp, label.y.toFloat().dp)
+                        .border(1.dp, Color.Black)
+                        .background(Color.Transparent),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AutoSizedText(
+                        text =
+                            edgeCounts
+                                .getValue(edge)
+                                .value
+                                .toRateStringWithBestUnit(getAnimatableTime() - Simulator.START_TIME, dp = 1),
+                        color = Color.Black,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+
+        node.children.forEach {
+            ElkNodes(
+                it,
+                nodeMetrics,
+                edgeCounts,
+                onClickNode,
+                hoveredNode,
+                getAnimatableTime,
+                getProgressBars,
+                icons,
+                enableIcons,
+            )
         }
     }
 }
