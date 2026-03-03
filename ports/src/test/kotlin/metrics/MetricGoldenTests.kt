@@ -48,7 +48,7 @@ class MetricGoldenTests :
                     .toFloat() / 60.0
 
             if (lastMean !in 4.75..5.25) {
-                error("Mean should be in range 4.5 to 5.5 (actual value should be close to 5)")
+                error("Mean should be in range 4.75 to 5.25 (actual value should be close to 5)")
             }
         }
     })
