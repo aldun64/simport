@@ -220,7 +220,7 @@ fun ElkNodes(
                                 text = "$nameStr$metricsString",
                                 color = Color.Black,
                                 textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth().padding(Dimensions.spacingXs),
+                                modifier = Modifier.fillMaxWidth().padding(Dimensions.spacingXs).align(Alignment.Center),
                             )
                         }
 
