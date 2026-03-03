@@ -172,6 +172,7 @@ fun ElkNodes(
     getAnimatableTime: () -> Instant,
     getProgressBars: (ElkNode) -> SnapshotStateSet<ProgressBar>,
     icons: Map<ElkNode, NodeIcon>,
+    enableIcons: Boolean,
 ) {
     val isHovered = hoveredNode.value == node && !node.isRoot
     Box(
@@ -205,7 +206,7 @@ fun ElkNodes(
                             Text(text = "${node.identifier}$metricsString", fontSize = 24.sp)
                         }
                     }
-                } else if (!isHovered && icons[node] != null) {
+                } else if (enableIcons && !isHovered && icons[node] != null) {
                     icons.getValue(node).content()
                 } else {
                     val nameStr = node.identifier ?: "Unnamed Node"
@@ -252,7 +253,17 @@ fun ElkNodes(
         }
 
         node.children.forEach {
-            ElkNodes(it, nodeMetrics, edgeCounts, onClickNode, hoveredNode, getAnimatableTime, getProgressBars, icons)
+            ElkNodes(
+                it,
+                nodeMetrics,
+                edgeCounts,
+                onClickNode,
+                hoveredNode,
+                getAnimatableTime,
+                getProgressBars,
+                icons,
+                enableIcons,
+            )
         }
     }
 }
@@ -347,7 +358,7 @@ fun DrawScope.drawElkEdges(
 }
 
 @Composable
-fun GraphLegend(modifier: Modifier = Modifier) {
+fun GraphLegend(modifier: Modifier = Modifier, enableIcons: Boolean, onToggleIcons: () -> Unit) {
     Box(
         modifier =
             modifier
@@ -365,6 +376,8 @@ fun GraphLegend(modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(Dimensions.spacingMd),
         ) {
             Text("Legend", fontWeight = FontWeight.Bold, fontSize = Dimensions.fontSizeSmall)
+
+            LegendToggle("Node Icons", enableIcons, onToggleIcons)
 
             val backgroundColor = MaterialTheme.colorScheme.background
             fun DrawScope.legendDrawEdge(channelType: ChannelType<*>, ready: Boolean) {
@@ -389,6 +402,19 @@ fun LegendItem(label: String, drawIcon: DrawScope.() -> Unit) {
         Canvas(modifier = Modifier.size(width = Dimensions.spacingLg, height = Dimensions.spacingLg)) { drawIcon() }
         Spacer(modifier = Modifier.width(Dimensions.spacingMd))
         Text(text = label, fontSize = Dimensions.fontSizeSmall)
+    }
+}
+
+@Composable
+fun LegendToggle(text: String, enabled: Boolean, onClick: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(
+            modifier = Modifier.size(width = Dimensions.spacingLg, height = Dimensions.spacingLg),
+            checked = enabled,
+            onCheckedChange = { onClick() },
+        )
+        Spacer(modifier = Modifier.width(Dimensions.spacingMd))
+        Text(text = text, fontSize = Dimensions.fontSizeSmall)
     }
 }
 
@@ -494,6 +520,7 @@ fun GraphViewer(
     getAnimatableTime: () -> Instant,
     metricsPanel: MetricsPanelState,
     iconConfig: Map<ElkNode, NodeIcon>,
+    enableIcons: Boolean,
 ) {
     var viewOffset by remember { mutableStateOf(Offset.Zero) }
     var scale by remember { mutableStateOf(1f) }
@@ -584,6 +611,7 @@ fun GraphViewer(
                 getAnimatableTime,
                 { getProgressBars(it) },
                 iconConfig,
+                enableIcons,
             )
         }
     }
@@ -601,6 +629,7 @@ fun SimpleGraphViewer(
 ) {
     key(metricsPanelState) {
         // Whether a side panel is open
+        var enableIcons by remember { mutableStateOf(true) }
         var focusedNode by remember { mutableStateOf<ElkNode?>(null) }
         val elkGraph = remember { ScenarioLayout(metricsPanelState.scenario, iconProvider) }
         LaunchedEffect(metricsPanelState.latestTimeDisplayed) { elkGraph.refresh() }
@@ -613,8 +642,13 @@ fun SimpleGraphViewer(
                         getAnimatableTime,
                         metricsPanelState,
                         elkGraph.iconConfig,
+                        enableIcons,
                     )
-                    GraphLegend(modifier = Modifier.align(Alignment.BottomEnd))
+                    GraphLegend(
+                        modifier = Modifier.align(Alignment.BottomEnd),
+                        enableIcons,
+                        { enableIcons = !enableIcons },
+                    )
                 }
                 if (focusedNode?.isRoot == false) {
                     val mutableDisplayProperty = elkGraph.nodeDisplayProperties.getValue(focusedNode!!)
