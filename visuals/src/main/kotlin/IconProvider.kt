@@ -4,6 +4,7 @@ import com.group7.nodes.forks.PullForkNode
 import com.group7.nodes.forks.PushForkNode
 import com.group7.nodes.joins.PullJoinNode
 import com.group7.nodes.joins.PushJoinNode
+import com.group7.visuals.generated.resources.*
 import icons.SVGIcon
 import kotlin.reflect.KClass
 
@@ -27,21 +28,20 @@ class ByTypeIconProvider : IconProvider {
 
 object IconProviders {
     // example of using the ByTypeIconProvider
-    fun defaultProvider(): IconProvider {
-        val iconProvider = ByTypeIconProvider()
-        iconProvider.register(QueueNode::class, SVGIcon("./src/main/resources/icons/queueIcon.svg"))
-        iconProvider.register(PullForkNode::class, SVGIcon("./src/main/resources/icons/forkIcon.svg"))
-        iconProvider.register(PushForkNode::class, SVGIcon("./src/main/resources/icons/forkIcon.svg"))
-        iconProvider.register(PullJoinNode::class, SVGIcon("./src/main/resources/icons/joinIcon.svg"))
-        iconProvider.register(PushJoinNode::class, SVGIcon("./src/main/resources/icons/joinIcon.svg"))
-        iconProvider.register(MatchNode::class, SVGIcon("./src/main/resources/icons/matchIcon.svg"))
-        iconProvider.register(SplitNode::class, SVGIcon("./src/main/resources/icons/splitIcon.svg"))
-        iconProvider.register(PumpNode::class, SVGIcon("./src/main/resources/icons/pumpIcon.svg"))
-        iconProvider.register(ArrivalNode::class, SVGIcon("./src/main/resources/icons/arrivalIcon.svg"))
-        iconProvider.register(SinkNode::class, SVGIcon("./src/main/resources/icons/sinkIcon.svg"))
-        iconProvider.register(ServiceNode::class, SVGIcon("./src/main/resources/icons/serviceIcon.svg"))
-        iconProvider.register(DelayNode::class, SVGIcon("./src/main/resources/icons/delayIcon.svg"))
-
-        return iconProvider
-    }
+    fun defaultProvider(): IconProvider =
+        ByTypeIconProvider().apply {
+            register(QueueNode::class, SVGIcon(Res.drawable.queueIcon))
+            register(BoundedQueueNode::class, SVGIcon(Res.drawable.queueIcon))
+            register(PullForkNode::class, SVGIcon(Res.drawable.forkIcon))
+            register(PushForkNode::class, SVGIcon(Res.drawable.forkIcon))
+            register(PullJoinNode::class, SVGIcon(Res.drawable.joinIcon))
+            register(PushJoinNode::class, SVGIcon(Res.drawable.joinIcon))
+            register(MatchNode::class, SVGIcon(Res.drawable.matchIcon))
+            register(SplitNode::class, SVGIcon(Res.drawable.splitIcon))
+            register(PumpNode::class, SVGIcon(Res.drawable.pumpIcon))
+            register(ArrivalNode::class, SVGIcon(Res.drawable.arrivalIcon))
+            register(SinkNode::class, SVGIcon(Res.drawable.sinkIcon))
+            register(ServiceNode::class, SVGIcon(Res.drawable.serviceIcon))
+            register(DelayNode::class, SVGIcon(Res.drawable.delayIcon))
+        }
 }
