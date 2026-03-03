@@ -5,6 +5,8 @@ import com.group7.dsl.*
 import com.group7.generators.Delays
 import com.group7.generators.Generators
 import com.group7.generators.take
+import com.group7.metrics.Occupancy
+import com.group7.metrics.ResidenceTime
 import com.group7.policies.generic_fj.FirstAvailablePolicy
 import com.group7.policies.generic_fj.forkPolicy
 import kotlin.random.Random
@@ -39,3 +41,19 @@ fun deterministicTestPort(seed: Int): Scenario = buildScenario {
         .thenService("Exit gate", Delays.exponentialWithMean(3.minutes, seedGenerator.nextInt()), 6)
         .thenSink("Leaving port")
 }
+
+/** A test port with certain nodes converging to a desired value, which will be checked against golden data */
+fun convergingPort(numVehicles: Int = 1000): Scenario =
+    buildScenario {
+            arrivals(
+                    "Arriving into port",
+                    Generators.constant({ TestVehicleInstance() }, Delays.fixed(0.seconds)).take(numVehicles),
+                )
+                .thenQueue("Buffer")
+                .thenService("Service", Delays.exponentialWithMean(5.minutes))
+                .thenSink("Sink")
+        }
+        .withMetrics {
+            trackAll(ResidenceTime)
+            trackAll(Occupancy)
+        }
