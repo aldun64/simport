@@ -21,7 +21,7 @@ internal fun InputChannel<*, *>.setDownstreamNode(node: Node) {
 }
 
 sealed interface OutputChannel<in ItemT, ChannelT : ChannelType<ChannelT>> {
-    val amountItemsPassedThrough: Int
+    val transmissionCount: Int
     val downstream: InputChannel<*, ChannelT>
     val upstreamNode: Node
 }

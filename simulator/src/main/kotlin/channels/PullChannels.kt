@@ -152,7 +152,7 @@ internal class PullInputChannelImpl<T> : ConnectablePullInputChannel<T> {
 internal class PullOutputChannelImpl<T> : ConnectablePullOutputChannel<T> {
     override var downstream: PullInputChannelImpl<*> by Delegates.setOnce()
     override var upstreamNode: Node by Delegates.setOnce()
-    override var amountItemsPassedThrough = 0
+    override var transmissionCount = 0
 
     var callback:
         context(Simulator)
@@ -173,7 +173,7 @@ internal class PullOutputChannelImpl<T> : ConnectablePullOutputChannel<T> {
     fun receive(): T {
         val data = callback()
         sim.asImpl().notifySend(upstreamNode, downstream.downstreamNode, data)
-        amountItemsPassedThrough += 1
+        transmissionCount++
         return data
     }
 

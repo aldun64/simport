@@ -39,7 +39,8 @@ import androidx.compose.ui.unit.*
 import com.group7.*
 import com.group7.channels.ChannelType
 import com.group7.properties.ProgressBar
-import com.group7.utils.toStringWithBiggestUnit
+import com.group7.utils.toRateStringWithBestUnit
+import com.group7.utils.toStringWithBestUnit
 import kotlin.math.atan2
 import kotlin.time.Instant
 import org.eclipse.elk.graph.ElkEdge
@@ -118,9 +119,9 @@ fun DrawScope.drawArrowHead(
 }
 
 @Composable
-fun ProgressBar(event: ProgressBar, getAnimatableTime: (Unit) -> Instant) {
+fun ProgressBar(event: ProgressBar, getAnimatableTime: () -> Instant) {
     val totalDuration = event.endTime - event.startTime
-    val remainingDuration = event.endTime - getAnimatableTime(Unit)
+    val remainingDuration = event.endTime - getAnimatableTime()
     val percentageOfTimeRemaining = remainingDuration / totalDuration
     if (percentageOfTimeRemaining < 0.001f) {
         // to handle floating point errors, we hide any bars that have "basically" finished, this prevents two bars when
@@ -141,7 +142,7 @@ fun ProgressBar(event: ProgressBar, getAnimatableTime: (Unit) -> Instant) {
                     .background(MaterialTheme.colorScheme.primary)
         )
         AutoSizedText(
-            "${event.label}: ${remainingDuration.toStringWithBiggestUnit} / ${totalDuration.toStringWithBiggestUnit}"
+            "${event.label}: ${remainingDuration.toStringWithBestUnit()} / ${totalDuration.toStringWithBestUnit()}"
         )
     }
 }
@@ -174,7 +175,7 @@ fun ElkNodes(
     edgeCounts: Map<ElkEdge, MutableState<Int>>,
     onClickNode: (ElkNode) -> Unit,
     hoveredNode: MutableState<ElkNode?>,
-    getAnimatableTime: (Unit) -> Instant,
+    getAnimatableTime: () -> Instant,
     getProgressBars: (ElkNode) -> SnapshotStateSet<ProgressBar>,
     icons: Map<ElkNode, NodeIcon>,
 ) {
@@ -244,7 +245,11 @@ fun ElkNodes(
                     contentAlignment = Alignment.Center,
                 ) {
                     AutoSizedText(
-                        text = "${edgeCounts[edge]!!.value}",
+                        text =
+                            edgeCounts
+                                .getValue(edge)
+                                .value
+                                .toRateStringWithBestUnit(getAnimatableTime() - Simulator.START_TIME, dp = 1),
                         color = Color.Black,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth(),
@@ -493,7 +498,7 @@ fun DisplayPropertyPanel(
 fun GraphViewer(
     scenarioData: ScenarioLayout,
     onClickNode: (ElkNode) -> Unit,
-    getAnimatableTime: (Unit) -> Instant,
+    getAnimatableTime: () -> Instant,
     metricsPanel: MetricsPanelState,
     iconConfig: Map<ElkNode, NodeIcon>,
 ) {
@@ -599,7 +604,7 @@ fun SimpleGraphViewer(
     metricsPanelState: MetricsPanelState,
 
     // get the current time in a way that animates between simulation timesteps, see SimulationModel getCurrentTime
-    getAnimatableTime: (Unit) -> Instant,
+    getAnimatableTime: () -> Instant,
     iconProvider: IconProvider?,
 ) {
     key(metricsPanelState) {

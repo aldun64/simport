@@ -120,7 +120,7 @@ class ScenarioLayout(scenario: Scenario, iconProvider: IconProvider?) {
         simulationEdgeToElkEdge.entries.associate { (channel, edge) -> edge to mutableStateOf(channel.openStatus()) }
     val edgeCounts =
         simulationEdgeToElkEdge.entries.associate { (channel, edge) ->
-            edge to mutableStateOf(channel.amountItemsPassedThrough)
+            edge to mutableStateOf(channel.transmissionCount)
         }
     val nodeDisplayProperties: Map<ElkNode, MutableState<GroupDisplayProperty>> = buildMap {
         simulationNodeGroupToElkNode.forEach { (nodeGroup, elkNode) ->
@@ -151,7 +151,7 @@ class ScenarioLayout(scenario: Scenario, iconProvider: IconProvider?) {
             edgeStatuses.getValue(elkEdge).value = channel.openStatus()
         }
         simulationEdgeToElkEdge.forEach { (channel, elkEdge) ->
-            edgeCounts.getValue(elkEdge).value = channel.amountItemsPassedThrough
+            edgeCounts.getValue(elkEdge).value = channel.transmissionCount
         }
         simulationNodeGroupToElkNode.forEach { (nodeGroup, elkNode) ->
             nodeDisplayProperties.getValue(elkNode).value = getDisplayPropertyForNodeGroup(nodeGroup)

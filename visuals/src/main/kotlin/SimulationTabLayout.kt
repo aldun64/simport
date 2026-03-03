@@ -31,7 +31,7 @@ fun SimulationTabLayout(
     metricsPanelState: MetricsPanelState,
     showResultsToolbar: Boolean = false,
     iconProvider: IconProvider?,
-    getAnimatableTime: (Unit) -> Instant,
+    getAnimatableTime: () -> Instant,
     // simulation is batched
     bottomBar: @Composable ColumnScope.() -> Unit = {},
 ) {
