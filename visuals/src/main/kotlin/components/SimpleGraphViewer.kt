@@ -372,10 +372,21 @@ fun ElkNodes(
         }
 
         // Progress bars under node
+        var displayAllProgressBars by remember { mutableStateOf(false) }
         if (node.children.isEmpty()) {
             val progressBars = getProgressBars(node).filter { it.shouldShow(getAnimatableTime()) }
-            Box(Modifier.fillMaxWidth().absoluteOffset(y = node.height.dp + Dimensions.spacingXs)) {
-                progressBars.minByOrNull { it.endTime }?.let { ProgressBar(it, getAnimatableTime) }
+            Column(
+                Modifier.fillMaxWidth()
+                    .absoluteOffset(y = node.height.dp + Dimensions.spacingXs)
+                    .wrapContentHeight(align = Alignment.Top, unbounded = true)
+                    .clickable(onClick = { displayAllProgressBars = !displayAllProgressBars }),
+                verticalArrangement = Arrangement.spacedBy(Dimensions.spacingXs),
+            ) {
+                if (displayAllProgressBars) {
+                    progressBars.sortedBy { it.endTime }.forEach { ProgressBar(it, getAnimatableTime) }
+                } else {
+                    progressBars.minByOrNull { it.endTime }?.let { ProgressBar(it, getAnimatableTime) }
+                }
             }
         }
 
