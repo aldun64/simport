@@ -6,7 +6,7 @@ import com.group7.generators.DelayProvider
 import com.group7.properties.DisplayProgressBars
 import com.group7.properties.Service
 import com.group7.utils.andThen
-import kotlin.time.Instant
+import kotlin.time.Duration
 
 class ServiceNode<T>(
     label: String,
@@ -18,7 +18,7 @@ class ServiceNode<T>(
 
     private var createProgressBarCallback:
         (context(Simulator)
-        (label: String, startTime: Instant, endTime: Instant) -> Unit)? =
+        (label: String, delay: Duration) -> Unit)? =
         null
 
     override val capacity: Int = numServers
@@ -41,7 +41,7 @@ class ServiceNode<T>(
             source.close()
         }
         val delay = delayProvider.nextDelay()
-        createProgressBarCallback?.let { it("Incoming", sim.currentTime, sim.currentTime + delay) }
+        createProgressBarCallback?.let { it("Incoming", delay) }
         scheduleDelayed(delay) { finishServing(obj) }
     }
 
@@ -58,7 +58,7 @@ class ServiceNode<T>(
     override fun createProgressBar(
         callback:
             context(Simulator)
-            (label: String, startTime: Instant, endTime: Instant) -> Unit
+            (label: String, delay: Duration) -> Unit
     ) {
         createProgressBarCallback = createProgressBarCallback.andThen(callback)
     }

@@ -9,6 +9,7 @@ import com.dynatrace.dynahist.layout.LogQuadraticLayout
 import com.group7.MetricReporter
 import com.group7.NodeGroup
 import com.group7.Scenario
+import com.group7.Simulator
 import com.group7.metrics.ContinuousMetric
 import com.group7.metrics.InstantaneousMetric
 import com.group7.metrics.Metric
@@ -49,8 +50,14 @@ class MetricsPanelState(val scenario: Scenario, private val redrawEveryNSamples:
         scenario.allNodes.associateWith { node ->
             val unprocessedProgressBars = mutableListOf<ProgressBar>()
             if (node is DisplayProgressBars) {
-                node.createProgressBar { label, startTime, endTime ->
-                    unprocessedProgressBars.add(ProgressBar(label, startTime, endTime))
+                node.createProgressBar { label, delay ->
+                    unprocessedProgressBars.add(
+                        ProgressBar(
+                            label,
+                            contextOf<Simulator>().currentTime,
+                            contextOf<Simulator>().currentTime + delay,
+                        )
+                    )
                 }
             }
             unprocessedProgressBars

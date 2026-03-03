@@ -1,6 +1,7 @@
 package com.group7.properties
 
 import com.group7.Simulator
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 interface Source<out T> {
@@ -11,13 +12,28 @@ interface Source<out T> {
     )
 }
 
-data class ProgressBar(val label: String, val startTime: Instant, val endTime: Instant)
+data class ProgressBar(val label: String, val startTime: Instant, val endTime: Instant) {
+    fun duration(): Duration {
+        return endTime - startTime
+    }
+
+    fun percentageRemaining(currentTime: Instant): Double {
+        val totalDuration = endTime - startTime
+        val remainingDuration = endTime - currentTime
+        val percentageOfTimeRemaining = remainingDuration / totalDuration
+        return percentageOfTimeRemaining.coerceAtLeast(0.0)
+    }
+
+    fun shouldShow(currentTime: Instant): Boolean {
+        return percentageRemaining(currentTime) >= 0.001f
+    }
+}
 
 interface DisplayProgressBars {
     fun createProgressBar(
         callback:
             context(Simulator)
-            (label: String, startTime: Instant, endTime: Instant) -> Unit
+            (label: String, delay: Duration) -> Unit
     )
 }
 

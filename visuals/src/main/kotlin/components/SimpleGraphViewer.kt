@@ -120,29 +120,23 @@ fun DrawScope.drawArrowHead(
 
 @Composable
 fun ProgressBar(event: ProgressBar, getAnimatableTime: () -> Instant) {
-    val totalDuration = event.endTime - event.startTime
-    val remainingDuration = event.endTime - getAnimatableTime()
-    val percentageOfTimeRemaining = remainingDuration / totalDuration
-    if (percentageOfTimeRemaining < 0.001f) {
-        // to handle floating point errors, we hide any bars that have "basically" finished, this prevents two bars when
-        // one is scheduled immediately on the completion of the first one
-        return
-    }
     Box(
         Modifier.fillMaxWidth()
             .height(Dimensions.spacingMd)
             .border(Dimensions.strokeWidthExtraThin, Color.Black)
-            .padding(Dimensions.strokeWidthExtraThin),
+            .padding(Dimensions.strokeWidthExtraThin)
+            .background(MaterialTheme.colorScheme.background),
         Alignment.CenterStart,
     ) {
         Box(
             modifier =
-                Modifier.fillMaxWidth(1.0f - percentageOfTimeRemaining.toFloat())
+                Modifier.fillMaxWidth(1.0f - event.percentageRemaining(getAnimatableTime()).toFloat())
                     .fillMaxHeight()
                     .background(MaterialTheme.colorScheme.primary)
         )
         AutoSizedText(
-            "${event.label}: ${remainingDuration.toStringWithBestUnit()} / ${totalDuration.toStringWithBestUnit()}"
+            "${event.label}: ${event.duration().toStringWithBestUnit()}",
+            modifier = Modifier.align(Alignment.Center),
         )
     }
 }
@@ -185,8 +179,6 @@ fun ElkNodes(
             Modifier.wrapContentSize(unbounded = true)
                 .absoluteOffset(node.x.dp, node.y.dp)
                 .requiredSize(node.width.dp, node.height.dp)
-                .background(if (isHovered) Color.LightGray.copy(alpha = 0.5f) else Color.Transparent)
-                .border(1.dp, Color.Black)
                 .exclusiveHover(node, hoveredNode)
                 .clickable(
                     interactionSource = remember(node) { MutableInteractionSource() },
@@ -196,8 +188,12 @@ fun ElkNodes(
                 ),
         contentAlignment = Alignment.TopStart,
     ) {
-        Column(modifier = Modifier.fillMaxSize().padding(Dimensions.spacingXxs)) {
-            if (node.parent != null) {
+        Box(
+            Modifier.fillMaxSize()
+                .background(if (isHovered) Color.LightGray.copy(alpha = 0.5f) else Color.Transparent)
+                .border(Dimensions.borderWidthThin, MaterialTheme.colorScheme.onBackground)
+        ) {
+            if (!node.isRoot) {
                 val metricsString =
                     nodeMetrics.getValue(node).value.toString().let { if (it.isEmpty()) it else "\n$it" }
                 if (node.children.isNotEmpty()) {
@@ -209,28 +205,25 @@ fun ElkNodes(
                             Text(text = "${node.identifier}$metricsString", fontSize = 24.sp)
                         }
                     }
+                } else if (!isHovered && icons[node] != null) {
+                    icons.getValue(node).content()
                 } else {
                     val nameStr = node.identifier ?: "Unnamed Node"
-                    val icon = icons[node]
-
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        if (icon != null && !isHovered) {
-                            icon.content()
-                        } else {
-                            AutoSizedText(
-                                text = "$nameStr$metricsString",
-                                color = Color.Black,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth().padding(Dimensions.spacingXs).align(Alignment.Center),
-                            )
-                        }
-
-                        // Progress bars under node
-                        Column(modifier = Modifier.absoluteOffset(y = node.height.dp).fillMaxWidth()) {
-                            getProgressBars(node).forEach { ProgressBar(it, getAnimatableTime) }
-                        }
-                    }
+                    AutoSizedText(
+                        text = "$nameStr$metricsString",
+                        color = Color.Black,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(Dimensions.spacingXs).align(Alignment.Center),
+                    )
                 }
+            }
+        }
+
+        // Progress bars under node
+        if (node.children.isEmpty()) {
+            val progressBars = getProgressBars(node).filter { it.shouldShow(getAnimatableTime()) }
+            Box(Modifier.fillMaxWidth().absoluteOffset(y = node.height.dp + Dimensions.spacingXs)) {
+                progressBars.minByOrNull { it.endTime }?.let { ProgressBar(it, getAnimatableTime) }
             }
         }
 
@@ -602,7 +595,6 @@ fun SimpleGraphViewer(
     simulationName: String,
     // the data for graphing
     metricsPanelState: MetricsPanelState,
-
     // get the current time in a way that animates between simulation timesteps, see SimulationModel getCurrentTime
     getAnimatableTime: () -> Instant,
     iconProvider: IconProvider?,

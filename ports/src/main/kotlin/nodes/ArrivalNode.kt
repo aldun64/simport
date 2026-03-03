@@ -8,7 +8,7 @@ import com.group7.generators.Generator
 import com.group7.properties.DisplayProgressBars
 import com.group7.properties.Source
 import com.group7.utils.andThen
-import kotlin.time.Instant
+import kotlin.time.Duration
 
 /**
  * Simulates connection to the outside world, generates based on some script (Generator) and sends this traffic
@@ -27,7 +27,7 @@ class ArrivalNode<OutputT>(
 
     private var createProgressBarCallback:
         (context(Simulator)
-        (label: String, startTime: Instant, endTime: Instant) -> Unit)? =
+        (label: String, delay: Duration) -> Unit)? =
         null
 
     context(_: Simulator)
@@ -41,9 +41,7 @@ class ArrivalNode<OutputT>(
     private fun scheduleNext() {
         if (generator.hasNext()) {
             val (obj, delay) = generator.next()
-            createProgressBarCallback?.let {
-                it("Servicing ${itemServed++}th item", sim.currentTime, sim.currentTime + delay)
-            }
+            createProgressBarCallback?.let { it("Servicing ${itemServed++}th item", delay) }
             scheduleDelayed(delay) {
                 scheduleNext()
                 emitCallback?.let { it(obj) }
@@ -65,7 +63,7 @@ class ArrivalNode<OutputT>(
     override fun createProgressBar(
         callback:
             context(Simulator)
-            (label: String, startTime: Instant, endTime: Instant) -> Unit
+            (label: String, delay: Duration) -> Unit
     ) {
         createProgressBarCallback = createProgressBarCallback.andThen(callback)
     }
