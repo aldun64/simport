@@ -11,7 +11,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -20,7 +19,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshots.SnapshotStateSet
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -29,10 +27,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
@@ -512,111 +507,6 @@ fun DisplayPropertyPanel(
     }
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
-@Composable
-fun GraphViewer(
-    scenarioData: ScenarioLayout,
-    onClickNode: (ElkNode) -> Unit,
-    getAnimatableTime: () -> Instant,
-    metricsPanel: MetricsPanelState,
-    iconConfig: Map<ElkNode, NodeIcon>,
-    enableIcons: Boolean,
-) {
-    var viewOffset by remember { mutableStateOf(Offset.Zero) }
-    var scale by remember { mutableStateOf(1f) }
-    var innerElementSize by remember { mutableStateOf(Size.Zero) }
-    var outerElementSize by remember { mutableStateOf(Size.Zero) }
-    val hoveredNode = remember { mutableStateOf<ElkNode?>(null) }
-
-    fun clampOffsetToKeepCanvasOnScreen() {
-        // Keep 20% of the canvas on screen or keep the screen 20% canvas whichever is possible
-        val visibilityPercentage = 0.20f
-        fun calcClampValues(innerSize: Float, outerSize: Float): ClosedFloatingPointRange<Float> =
-            if (scale * innerSize >= outerSize) {
-                val max = innerSize * scale / 2.0f - 2.0f * (visibilityPercentage - 0.5f) * outerSize / 2.0f
-                (-max)..(max)
-            } else {
-                val min = 2.0f * (visibilityPercentage - 0.5f) * (innerSize * scale / 2.0f) - outerSize / 2.0f
-                (min)..(-min)
-            }
-        val innerWidthWithPadding = innerElementSize.width + 10.0f
-        val xRange = calcClampValues(innerWidthWithPadding, outerElementSize.width)
-        val outerHeightWithPadding = innerElementSize.height + 10.0f
-        val yRange = calcClampValues(outerHeightWithPadding, outerElementSize.height)
-        viewOffset = Offset(viewOffset.x.coerceIn(xRange), viewOffset.y.coerceIn(yRange))
-    }
-
-    // We use a Box with no size constraints to act as a coordinate plane
-    Box(
-        modifier =
-            Modifier.fillMaxSize()
-                // 1. Handle Mouse Wheel Zooming
-                // This only fires on actual wheel movement, never on clicks/drags.
-                .onPointerEvent(PointerEventType.Scroll) { event ->
-                    val change = event.changes.first()
-                    val delta = change.scrollDelta.y
-
-                    // Calculate the multiplier (negative delta usually means zoom in on some systems,
-                    // strictly depends on preference, here we assume standard scrolling)
-                    val zoomMultiplier = (1 - delta * 0.1f)
-
-                    val newScale = (scale * zoomMultiplier).coerceIn(0.1f, 20f)
-
-                    // Recalculate zoomFactor based on the clamped newScale to prevent offset jumps
-                    val effectiveZoomFactor = newScale / scale
-
-                    // Calculate where the mouse is relative to the center (matching your original logic)
-                    // change.position gives coordinates relative to the top-left of the modifier
-                    val center = Offset(size.width / 2f, size.height / 2f)
-                    val mouseOffset = change.position - center
-
-                    // Apply math: Keep the point under the mouse stationary
-                    viewOffset += (mouseOffset - viewOffset) * (1 - effectiveZoomFactor)
-                    scale = newScale
-
-                    clampOffsetToKeepCanvasOnScreen()
-                }
-                // 2. Handle Panning (Drag)
-                // detectTransformGestures handles dragging nicely and won't conflict with clicks
-                .pointerInput(Unit) {
-                    detectTransformGestures { _, pan, _, _ ->
-                        viewOffset += pan
-                        clampOffsetToKeepCanvasOnScreen()
-                    }
-                }
-                .background(MaterialTheme.colorScheme.background)
-                .graphicsLayer(translationX = viewOffset.x, translationY = viewOffset.y, scaleX = scale, scaleY = scale)
-                .onSizeChanged { size -> outerElementSize = size.toSize() },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier =
-                Modifier.wrapContentSize(unbounded = true).onSizeChanged { size -> innerElementSize = size.toSize() }
-        ) {
-            val backgroundColor = MaterialTheme.colorScheme.background
-            Canvas(Modifier.matchParentSize()) {
-                drawElkEdges(scenarioData.elkGraphRoot, backgroundColor, scenarioData.edgeStatuses)
-            }
-
-            fun getProgressBars(node: ElkNode): SnapshotStateSet<ProgressBar> {
-                val nodeGroup = scenarioData.getNodeGroupFromElkNode(node)!!
-                return metricsPanel.getProgressBars(nodeGroup)
-            }
-            ElkNodes(
-                scenarioData.elkGraphRoot,
-                scenarioData.nodeMetrics,
-                scenarioData.edgeCounts,
-                onClickNode,
-                hoveredNode,
-                getAnimatableTime,
-                { getProgressBars(it) },
-                iconConfig,
-                enableIcons,
-            )
-        }
-    }
-}
-
 @Composable
 fun SimpleGraphViewer(
     // name of the simulation
@@ -631,36 +521,44 @@ fun SimpleGraphViewer(
         // Whether a side panel is open
         var enableIcons by remember { mutableStateOf(true) }
         var focusedNode by remember { mutableStateOf<ElkNode?>(null) }
-        val elkGraph = remember { ScenarioLayout(metricsPanelState.scenario, iconProvider) }
-        LaunchedEffect(metricsPanelState.latestTimeDisplayed) { elkGraph.refresh() }
-        Column(modifier = Modifier.fillMaxHeight()) {
-            Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                    GraphViewer(
-                        elkGraph,
+        val scenarioData = remember { ScenarioLayout(metricsPanelState.scenario, iconProvider) }
+        LaunchedEffect(metricsPanelState.latestTimeDisplayed) { scenarioData.refresh() }
+
+        Row(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                val hoveredNode = remember { mutableStateOf<ElkNode?>(null) }
+                DraggableZoomableBox {
+                    val backgroundColor = MaterialTheme.colorScheme.background
+                    Canvas(Modifier.fillMaxSize()) {
+                        drawElkEdges(scenarioData.elkGraphRoot, backgroundColor, scenarioData.edgeStatuses)
+                    }
+                    ElkNodes(
+                        scenarioData.elkGraphRoot,
+                        scenarioData.nodeMetrics,
+                        scenarioData.edgeCounts,
                         { focusedNode = it },
+                        hoveredNode,
                         getAnimatableTime,
-                        metricsPanelState,
-                        elkGraph.iconConfig,
+                        {
+                            val nodeGroup = scenarioData.getNodeGroupFromElkNode(it)!!
+                            metricsPanelState.getProgressBars(nodeGroup)
+                        },
+                        scenarioData.iconConfig,
                         enableIcons,
-                    )
-                    GraphLegend(
-                        modifier = Modifier.align(Alignment.BottomEnd),
-                        enableIcons,
-                        { enableIcons = !enableIcons },
                     )
                 }
-                if (focusedNode?.isRoot == false) {
-                    val mutableDisplayProperty = elkGraph.nodeDisplayProperties.getValue(focusedNode!!)
-                    Box(modifier = Modifier.width(480.dp).fillMaxHeight()) {
-                        DisplayPropertyPanel(
-                            elkGraph.getNodeGroupFromElkNode(focusedNode!!)!!,
-                            { focusedNode = null },
-                            mutableDisplayProperty.value,
-                            metricsPanelState,
-                            simulationName,
-                        )
-                    }
+                GraphLegend(modifier = Modifier.align(Alignment.BottomEnd), enableIcons, { enableIcons = !enableIcons })
+            }
+            if (focusedNode?.isRoot == false) {
+                val mutableDisplayProperty = scenarioData.nodeDisplayProperties.getValue(focusedNode!!)
+                Box(modifier = Modifier.width(480.dp).fillMaxHeight()) {
+                    DisplayPropertyPanel(
+                        scenarioData.getNodeGroupFromElkNode(focusedNode!!)!!,
+                        { focusedNode = null },
+                        mutableDisplayProperty.value,
+                        metricsPanelState,
+                        simulationName,
+                    )
                 }
             }
         }
