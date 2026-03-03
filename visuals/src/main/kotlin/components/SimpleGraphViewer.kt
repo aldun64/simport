@@ -222,6 +222,14 @@ fun GraphLegend(modifier: Modifier = Modifier, enableIcons: Boolean, onToggleIco
 
             LegendToggle("Node Icons", enableIcons, onToggleIcons)
 
+            val onBackgroundColor = MaterialTheme.colorScheme.onBackground
+            LegendItem("Average Throughput") {
+                val cornerPercentage = 0.05f
+                val offset = (size * cornerPercentage).let { Offset(it.width, it.height) }
+                val rectSize = size * (1 - cornerPercentage * 2.0f)
+                drawRect(onBackgroundColor, offset, rectSize, style = Stroke(Dimensions.borderWidthThin.toPx()))
+            }
+
             val backgroundColor = MaterialTheme.colorScheme.background
             fun DrawScope.legendDrawEdge(channelType: ChannelType<*>, ready: Boolean) {
                 val legendPoints =
