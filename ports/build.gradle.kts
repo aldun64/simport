@@ -3,4 +3,6 @@ plugins { id("convention") }
 dependencies {
     api(project(":simulator"))
     implementation("ca.umontreal.iro.simul:ssj:3.3.2")
+
+    testImplementation(project(":demos"))
 }
