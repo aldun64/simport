@@ -2,7 +2,10 @@ package com.group7.utils
 
 import com.group7.MetricReporter
 import com.group7.Scenario
-import com.group7.metrics.*
+import com.group7.metrics.ContinuousMetric
+import com.group7.metrics.InstantaneousMetric
+import com.group7.metrics.MetricGroup
+import com.group7.metrics.RateMetric
 import kotlin.time.Instant
 
 /** A metrics reporter implementation that writes out the metrics information into a string. */
@@ -67,7 +70,6 @@ private class MetricResults {
     fun result() = builder.toString()
 }
 
-@Suppress("UNCHECKED_CAST")
 private fun MetricGroup.parts() =
     sequenceOf(
             null to raw,
@@ -76,5 +78,5 @@ private fun MetricGroup.parts() =
             "Upper CI" to moments?.upperCi,
             "Variance" to moments?.variance,
         )
-        .filter { it.second != null }
-        .toMap() as Map<String?, Metric>
+        .mapNotNull { (name, metric) -> metric?.let { name to it } }
+        .toMap()
