@@ -4,7 +4,7 @@ import com.group7.nodes.forks.PullForkNode
 import com.group7.nodes.forks.PushForkNode
 import com.group7.nodes.joins.PullJoinNode
 import com.group7.nodes.joins.PushJoinNode
-import icons.PathIcon
+import icons.SVGIcon
 import kotlin.reflect.KClass
 
 interface IconProvider {
@@ -29,17 +29,18 @@ object IconProviders {
     // example of using the ByTypeIconProvider
     fun defaultProvider(): IconProvider {
         val iconProvider = ByTypeIconProvider()
-        iconProvider.register(QueueNode::class, PathIcon("./src/main/resources/icons/queueIcon.svg"))
-        iconProvider.register(PullForkNode::class, PathIcon("./src/main/resources/icons/forkIcon.svg"))
-        iconProvider.register(PushForkNode::class, PathIcon("./src/main/resources/icons/forkIcon.svg"))
-        iconProvider.register(PullJoinNode::class, PathIcon("./src/main/resources/icons/joinIcon.svg"))
-        iconProvider.register(PushJoinNode::class, PathIcon("./src/main/resources/icons/joinIcon.svg"))
-        iconProvider.register(MatchNode::class, PathIcon("./src/main/resources/icons/matchIcon.svg"))
-        iconProvider.register(SplitNode::class, PathIcon("./src/main/resources/icons/splitIcon.svg"))
-        iconProvider.register(PumpNode::class, PathIcon("./src/main/resources/icons/pumpIcon.svg"))
-        iconProvider.register(ArrivalNode::class, PathIcon("./src/main/resources/icons/arrivalIcon.svg"))
-        iconProvider.register(SinkNode::class, PathIcon("./src/main/resources/icons/sinkIcon.svg"))
-        iconProvider.register(ServiceNode::class, PathIcon("./src/main/resources/icons/serviceIcon.svg"))
+        iconProvider.register(QueueNode::class, SVGIcon("./src/main/resources/icons/queueIcon.svg"))
+        iconProvider.register(PullForkNode::class, SVGIcon("./src/main/resources/icons/forkIcon.svg"))
+        iconProvider.register(PushForkNode::class, SVGIcon("./src/main/resources/icons/forkIcon.svg"))
+        iconProvider.register(PullJoinNode::class, SVGIcon("./src/main/resources/icons/joinIcon.svg"))
+        iconProvider.register(PushJoinNode::class, SVGIcon("./src/main/resources/icons/joinIcon.svg"))
+        iconProvider.register(MatchNode::class, SVGIcon("./src/main/resources/icons/matchIcon.svg"))
+        iconProvider.register(SplitNode::class, SVGIcon("./src/main/resources/icons/splitIcon.svg"))
+        iconProvider.register(PumpNode::class, SVGIcon("./src/main/resources/icons/pumpIcon.svg"))
+        iconProvider.register(ArrivalNode::class, SVGIcon("./src/main/resources/icons/arrivalIcon.svg"))
+        iconProvider.register(SinkNode::class, SVGIcon("./src/main/resources/icons/sinkIcon.svg"))
+        iconProvider.register(ServiceNode::class, SVGIcon("./src/main/resources/icons/serviceIcon.svg"))
+        iconProvider.register(DelayNode::class, SVGIcon("./src/main/resources/icons/delayIcon.svg"))
 
         return iconProvider
     }

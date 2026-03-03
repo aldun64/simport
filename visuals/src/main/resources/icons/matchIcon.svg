@@ -13,5 +13,5 @@
     <line x1="80" y1="40" x2="120" y2="40" stroke="#f06292" stroke-width="16"/>
 
     <!-- Inner circle -->
-    <circle cx="100" cy="100" r="20" fill="#ffccd5"/>
+    <circle cx="100" cy="100" r="24" fill="#ffccd5"/>
 </svg>

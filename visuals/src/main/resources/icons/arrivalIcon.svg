@@ -7,11 +7,8 @@
 
     <!-- Central hub -->
     <circle cx="0" cy="100" r="80" fill="#0077cc"/>
-    <circle cx="0" cy="100" r="60" fill="#cce5ff"/>
-    <circle cx="0" cy="100" r="40" fill="#0077cc"/>
-    <circle cx="0" cy="100" r="0" fill="#cce5ff"/>
-
-
+    <circle cx="0" cy="100" r="64" fill="#cce5ff"/>
+    <circle cx="0" cy="100" r="48" fill="#0077cc"/>
 
     <!-- Optional nodes -->
     <circle cx="160" cy="100" r="14" fill="#0077cc"/>
