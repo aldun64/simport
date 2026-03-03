@@ -5,9 +5,10 @@ import com.group7.dsl.*
 import com.group7.generators.Delays
 import com.group7.generators.Generators
 import com.group7.generators.take
-import com.group7.metrics.ResidenceTime
 import com.group7.policies.generic_fj.FirstAvailablePolicy
 import com.group7.policies.generic_fj.forkPolicy
+import com.group7.properties.Delay
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -31,15 +32,27 @@ fun deterministicTestPort(): Scenario = buildScenario {
         .thenSink("Leaving port")
 }
 
-/** A test port with certain nodes converging to a desired value, which will be checked against golden data */
-fun convergingPort(numVehicles: Int = 1000): Scenario =
-    buildScenario {
-            arrivals(
-                    "Arriving into port",
-                    Generators.constant({ TestVehicleInstance() }, Delays.fixed(0.seconds)).take(numVehicles),
-                )
-                .thenQueue("Buffer")
-                .thenService("Service", Delays.exponentialWithMean(5.minutes))
-                .thenSink("Sink")
-        }
-        .withMetrics { trackAll(ResidenceTime) }
+/** A test port with certain nodes converging to a desired value */
+private class Truck
+
+fun cyclicPort(delay: Duration, numVehicles: Int = 5000): Pair<Scenario, Delay<*>> {
+    val road: Delay<*>
+    return buildScenario {
+        // Make a deferred push connection, equivalent concepts exist for pull channels
+        val backEdge = newPushConnection<Truck>()
+
+        val arrivals =
+            arrivals("Truck Arrivals", Generators.constant(::Truck, Delays.fixed(10.minutes)).take(numVehicles))
+
+        listOf(arrivals, backEdge)
+            // Merge the new arrivals and the looping trucks
+            .thenJoin("Trucks Merge")
+            .thenDelay("Road", Delays.fixed(delay))
+            .saveNode { road = it }
+            // After the road, send trucks back round maybe
+            .thenFork(
+                "Truck Fork",
+                listOf({ lane1 -> lane1.thenConnect(backEdge) }, { lane2 -> lane2.thenSink("Truck Departures") }),
+            )
+    } to road
+}
