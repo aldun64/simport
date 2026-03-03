@@ -25,6 +25,21 @@ fun runSimulation(
     runVisualisation { StaticVisualisation(sampler, iconProvider = iconProvider) }
 }
 
+fun runSimulation(
+    scenario: Scenario,
+    events: Int,
+    logger: EventLog = EventLog.noop(),
+    iconProvider: IconProvider? = null,
+) {
+    val sampler = MetricsPanelState(scenario)
+    val simulator = Simulator(logger, scenario, sampler)
+    sampler.beginBatch()
+    simulator.runFor(events)
+    sampler.endBatch()
+
+    runVisualisation { StaticVisualisation(sampler, iconProvider = iconProvider) }
+}
+
 fun runSimulations(
     scenarios: Map<String, Scenario>,
     duration: Duration,
