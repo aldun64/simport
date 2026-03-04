@@ -1,86 +1,63 @@
 package com.group7.generators
 
 import com.group7.DisplayProperty
-import com.group7.FieldDisplayProperty
-import com.group7.GroupDisplayProperty
-import com.group7.utils.suffix
-import com.group7.utils.toStringWithBestUnit
 import kotlin.time.Duration
-import kotlin.time.DurationUnit
-import kotlin.time.toDuration
-import umontreal.ssj.randvar.ExponentialGen
-import umontreal.ssj.rng.MRG32k3a
 
 // A generator interface used only by Source nodes
 interface Generator<out T> : Iterator<Pair<T, Duration>> {
     val displayProperty: DisplayProperty
 }
 
-interface DelayProvider {
-    fun nextDelay(): Duration
+class ConstantGenerator<T>(private val factory: () -> T, private val delayProvider: DelayProvider) : Generator<T> {
+    override fun hasNext(): Boolean = true
 
-    val displayProperty: DisplayProperty
+    override fun next(): Pair<T, Duration> = factory() to delayProvider.nextDelay()
 
-    companion object {
-        operator fun invoke(displayProperty: DisplayProperty, block: () -> Duration): DelayProvider =
-            object : DelayProvider {
-                override val displayProperty: DisplayProperty
-                    get() = displayProperty
+    override val displayProperty: DisplayProperty
+        get() = delayProvider.displayProperty
+}
 
-                override fun nextDelay(): Duration = block()
-            }
+class AlternatingGenerator<T>(private val factories: List<() -> T>, private val delayProvider: DelayProvider) :
+    Generator<T> {
+
+    private var index: Int = 0
+
+    init {
+        require(factories.isNotEmpty())
     }
+
+    override fun hasNext(): Boolean = true
+
+    override fun next(): Pair<T, Duration> {
+        return (factories[index]() to delayProvider.nextDelay()).also { index = (index + 1) % factories.size }
+    }
+
+    override val displayProperty: DisplayProperty
+        get() = delayProvider.displayProperty
+}
+
+class SequenceGenerator<T>(sequence: Sequence<T>, private val delayProvider: DelayProvider) : Generator<T> {
+    private val iterator = sequence.iterator()
+
+    override fun hasNext(): Boolean = iterator.hasNext()
+
+    override fun next(): Pair<T, Duration> = Pair(iterator.next(), delayProvider.nextDelay())
+
+    override val displayProperty: DisplayProperty
+        get() = delayProvider.displayProperty
 }
 
 object Generators {
     fun <T> constant(factory: () -> T, delayProvider: DelayProvider): Generator<T> =
-        generateSequence { factory() to delayProvider.nextDelay() }.asGenerator(delayProvider.displayProperty)
+        ConstantGenerator(factory, delayProvider)
 
-    fun <T> alternating(vararg objs: () -> T, delayProvider: DelayProvider): Generator<T> =
-        generateSequence { objs.map { it() } }
-            .flatten()
-            .map { it to delayProvider.nextDelay() }
-            .asGenerator(delayProvider.displayProperty)
+    fun <T> alternating(vararg factories: () -> T, delayProvider: DelayProvider): Generator<T> =
+        AlternatingGenerator(factories.toList(), delayProvider)
 }
 
-object Delays {
-    fun fixed(delay: Duration): DelayProvider {
-        val displayProperty =
-            GroupDisplayProperty(
-                "Fixed Delay Provider Parameters",
-                FieldDisplayProperty("Delay", delay.toStringWithBestUnit()),
-            )
-        return DelayProvider(displayProperty) { delay }
-    }
+fun <T> Generator<T>.asSequence(): Sequence<Pair<T, Duration>> = generateSequence { if (hasNext()) next() else null }
 
-    fun exponential(lambda: Double, unit: DurationUnit): DelayProvider {
-        val stream = MRG32k3a() // random number stream
-        val expGen = ExponentialGen(stream, lambda) // exponential distribution
-        val displayProperty =
-            GroupDisplayProperty(
-                "Exponential Delay Provider",
-                FieldDisplayProperty("lambda", "${"%.2f".format(lambda)}${unit.suffix}"),
-            )
-        return DelayProvider(displayProperty) { expGen.nextDouble().toDuration(unit) }
-    }
-
-    fun exponentialWithMean(mean: Duration): DelayProvider {
-        val displayProperty =
-            GroupDisplayProperty(
-                "Exponential Delay Provider",
-                FieldDisplayProperty("Mean", mean.toStringWithBestUnit()),
-            )
-        val exp = exponential(1 / mean.toDouble(DurationUnit.SECONDS), DurationUnit.SECONDS)
-        return DelayProvider(displayProperty, { exp.nextDelay() })
-    }
+fun <T> Generator<T>.take(n: Int): Generator<T> {
+    val (items, delays) = asSequence().take(n).unzip()
+    return SequenceGenerator(items.asSequence(), SequenceDelayProvider(delays.asSequence()))
 }
-
-fun <T> Generator<T>.take(n: Int) = asSequence().take(n).asGenerator()
-
-internal fun <T> Sequence<Pair<T, Duration>>.asGenerator(
-    displayProperty: DisplayProperty = GroupDisplayProperty("No generator display properties provided")
-): Generator<T> =
-    object : Generator<T>, Iterator<Pair<T, Duration>> by iterator() {
-        override val displayProperty: DisplayProperty
-            get() = displayProperty
-    }

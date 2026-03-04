@@ -56,5 +56,8 @@ internal object Presets {
 
 internal object TestDelays {
     fun customDelays(delays: List<Duration>): Generator<TestVehicle> =
-        delays.asSequence().map { TestVehicle to it }.asGenerator()
+        SequenceGenerator(
+            generateSequence({ TestVehicle }).take(delays.size),
+            SequenceDelayProvider(delays.asSequence()),
+        )
 }

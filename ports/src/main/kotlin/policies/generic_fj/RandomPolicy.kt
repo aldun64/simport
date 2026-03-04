@@ -3,6 +3,11 @@ package com.group7.policies.generic_fj
 import com.group7.Simulator
 import java.util.*
 
+/**
+ * Random policy. Randomly selects from the available channels with equal probability.
+ *
+ * @param ChannelT the type of channel managed by the policy
+ */
 class RandomPolicy<ChannelT> : GenericPolicy<ChannelT>() {
     private val channelIndices = IdentityHashMap<ChannelT, Int>()
     private val openChannels = mutableListOf<ChannelT>()
