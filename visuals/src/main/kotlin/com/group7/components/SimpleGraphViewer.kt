@@ -328,7 +328,8 @@ fun ElkNodes(
         modifier =
             Modifier.wrapContentSize(unbounded = true)
                 .absoluteOffset(node.x.dp, node.y.dp)
-                .requiredSize(node.width.dp, node.height.dp),
+                .requiredSize(node.width.dp, node.height.dp)
+                .border(Dimensions.borderWidthThin, MaterialTheme.colorScheme.onBackground),
         contentAlignment = Alignment.TopStart,
     ) {
         if (node.parent != null) {
@@ -337,7 +338,6 @@ fun ElkNodes(
             val isHovered = hoveredNode.value == node
             Box(
                 Modifier.fillMaxSize()
-                    .border(Dimensions.borderWidthThin, MaterialTheme.colorScheme.onBackground)
                     .background(if (isHovered) Color.LightGray.copy(alpha = 0.5f) else Color.Transparent)
                     .exclusiveHover(node, hoveredNode)
                     .clickable(
