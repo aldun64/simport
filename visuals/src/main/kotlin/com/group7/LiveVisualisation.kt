@@ -23,15 +23,12 @@ import kotlinx.coroutines.launch
 
 private val formatter = DateTimeFormatter.ofPattern("HH:mm:ss.SSS yyyy-MM-dd").withZone(ZoneOffset.UTC)
 
-private val playbackDividerHeight = 32.dp
-private val playbackSurfaceElevation = 2.dp
-
 @Composable
 private fun PlaybackVerticalDivider() {
     Box(
         modifier =
             Modifier.width(Dimensions.borderWidth)
-                .height(playbackDividerHeight)
+                .height(Dimensions.playbackDividerHeight)
                 .background(MaterialTheme.colorScheme.outlineVariant)
     )
 }
@@ -56,7 +53,7 @@ fun LiveVisualisation(
     ) {
         HorizontalDivider()
 
-        Surface(tonalElevation = playbackSurfaceElevation) {
+        Surface(tonalElevation = Dimensions.playbackSurfaceElevation) {
             Row(
                 modifier =
                     Modifier.fillMaxWidth().padding(horizontal = Dimensions.spacingLg, vertical = Dimensions.spacingSm),
