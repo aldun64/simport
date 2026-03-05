@@ -36,3 +36,15 @@ test:
       - build
       - .gradle
       
+generate_dokka:
+  stage: generate_dokka
+  script:
+    - ./gradlew dokkaGenerate
+    - mkdir -p public
+    - cp -r build/dokka/* public/
+  artifacts:
+    paths:
+      - public
+  dependencies:
+    - build
+    - test
