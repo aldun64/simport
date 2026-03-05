@@ -65,8 +65,7 @@ fun SimulationTabLayout(
         val simulations = persistentMapOf(simulationName to simulation)
         Box(Modifier.weight(1f).clipToBounds()) {
             when (selectedTab) {
-                SimulationTab.GraphViewer ->
-                    SimpleGraphViewer(simulationName, simulation, getAnimatableTime)
+                SimulationTab.GraphViewer -> SimpleGraphViewer(simulationName, simulation, getAnimatableTime)
                 SimulationTab.Metrics -> SummaryVisualisation(simulations)
                 SimulationTab.ResultsTable -> ResultsTablePage(simulations, showToolbar = showResultsToolbar)
             }

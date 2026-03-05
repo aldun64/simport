@@ -37,5 +37,3 @@ class MetricsTracker(scenario: Scenario) : MetricReporter {
         }
     }
 }
-
-
