@@ -20,6 +20,9 @@ internal fun MetricData(isContinuous: Boolean, downsample: Boolean) =
     }
 
 private class DownsampledMetricData(private val isContinuous: Boolean) : MetricData {
+    private val chunkMembers = Array(DESIRED_SAMPLES) { mutableListOf<Double>() }
+    private val newValues = ArrayList<MetricValue>(DESIRED_SAMPLES)
+
     override var values = persistentListOf<MetricValue>()
         private set
 
@@ -44,8 +47,6 @@ private class DownsampledMetricData(private val isContinuous: Boolean) : MetricD
 
         val chunkDuration = durationMillis.toDouble() / DESIRED_SAMPLES
 
-        val chunkMembers = Array(DESIRED_SAMPLES) { mutableListOf<Double>() }
-
         for (item in values) {
             val (time, v) = item
             val timeMillis = time.toEpochMilliseconds()
@@ -55,8 +56,6 @@ private class DownsampledMetricData(private val isContinuous: Boolean) : MetricD
 
             chunkMembers[chunkIdx].add(v)
         }
-
-        val newValues = ArrayList<MetricValue>(DESIRED_SAMPLES)
 
         for (i in 0..<DESIRED_SAMPLES) {
             val members = chunkMembers[i]
@@ -71,9 +70,11 @@ private class DownsampledMetricData(private val isContinuous: Boolean) : MetricD
                     }
                 newValues.add(MetricValue(startTime + avgElapsed.milliseconds, newValue))
             }
+            members.clear()
         }
 
         values = newValues.toPersistentList()
+        newValues.clear()
     }
 
     private companion object {
