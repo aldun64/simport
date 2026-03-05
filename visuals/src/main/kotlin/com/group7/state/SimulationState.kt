@@ -1,13 +1,12 @@
 package com.group7.state
 
-import com.group7.ByTypeIconProvider
 import com.group7.IconProvider
 import com.group7.MetricReporter
 import com.group7.Scenario
 import com.group7.metrics.MetricsTracker
 import kotlin.time.Instant
 
-class SimulationState(val scenario: Scenario, iconProvider: IconProvider = ByTypeIconProvider()) : MetricReporter {
+class SimulationState(val scenario: Scenario, iconProvider: IconProvider = IconProvider.defaultProvider()) : MetricReporter {
     private var isBatching = false
     private var lastUpdateTime = Instant.DISTANT_PAST
 
