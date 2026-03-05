@@ -14,6 +14,9 @@
     <!-- Diagonal line through circle -->
     <line x1="80" y1="80" x2="120" y2="120" stroke="#5A189A" stroke-width="16"/>
 
-    <!-- Circle at end -->
-    <circle cx="160" cy="100" r="14" fill="#5A189A"/>
+    <!-- Arrow -->
+    <polygon points="150,115 150,85 180,100"
+             fill="#5A189A"
+             stroke="#5A189A"/>
+
 </svg>

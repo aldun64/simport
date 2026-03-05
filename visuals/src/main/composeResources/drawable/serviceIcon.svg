@@ -12,7 +12,10 @@
 
     <!-- Outgoing line -->
     <line x1="130" y1="100" x2="160" y2="100" stroke="#900000" stroke-width="16"/>
-    <circle cx="160" cy="100" r="14" fill="#900000"/>
+    <!-- Arrow at right -->
+    <polygon points="0,-15 0,15 30,0"
+             fill="#900000"
+             transform="translate(150,100) rotate(0)"/>
 
     <line x1="40" y1="80" x2="40" y2="120" stroke="#900000" stroke-width="16"/>
 
