@@ -4,11 +4,7 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -16,7 +12,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.toSize
 
 // Calculates the clamped offset to keep a percentage of the inner box always on screen
@@ -28,19 +26,19 @@ fun clampOffsetToKeepCanvasOnScreen(
     onScreenPercentage: Float,
 ): Offset {
     // Keep 20% of the canvas on screen or keep the screen 20% canvas whichever is possible
-    val visibilityPercentage = onScreenPercentage
-    fun calcClampValues(innerSize: Float, outerSize: Float): ClosedFloatingPointRange<Float> =
-        if (scale * innerSize >= outerSize) {
-            val max = innerSize * scale / 2.0f - 2.0f * (visibilityPercentage - 0.5f) * outerSize / 2.0f
+    fun calcClampValues(innerSize: Float, outerSize: Float): ClosedFloatingPointRange<Float> {
+        val realInnerSize = innerSize * scale
+
+        return if (realInnerSize >= outerSize) {
+            val max = (realInnerSize - 2.0f * (onScreenPercentage - 0.5f) * outerSize) / 2.0f
             (-max)..(max)
         } else {
-            val min = 2.0f * (visibilityPercentage - 0.5f) * (innerSize * scale / 2.0f) - outerSize / 2.0f
-            (min)..(-min)
+            val max = (outerSize - 2.0f * (onScreenPercentage - 0.5f) * realInnerSize) / 2.0f
+            (-max)..(max)
         }
-    val innerWidthWithPadding = innerBoxSize.width + 10.0f
-    val xRange = calcClampValues(innerWidthWithPadding, outerBoxSize.width)
-    val outerHeightWithPadding = innerBoxSize.height + 10.0f
-    val yRange = calcClampValues(outerHeightWithPadding, outerBoxSize.height)
+    }
+    val xRange = calcClampValues(innerBoxSize.width, outerBoxSize.width)
+    val yRange = calcClampValues(innerBoxSize.height, outerBoxSize.height)
     return Offset(offset.x.coerceIn(xRange), offset.y.coerceIn(yRange))
 }
 
@@ -103,7 +101,20 @@ fun DraggableZoomableBox(content: @Composable () -> Unit) {
             .onSizeChanged { size -> outerElementSize = size.toSize() },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.onSizeChanged { size -> innerElementSize = size.toSize() }.wrapContentSize(unbounded = true)) {
+        Box(
+            Modifier.layout { measurable, _ ->
+                    // 1. Measure the child with infinite constraints
+                    val placeable =
+                        measurable.measure(
+                            Constraints(maxWidth = Constraints.Infinity, maxHeight = Constraints.Infinity)
+                        )
+                    // 2. Update your state with the "true" unconstrained size
+                    innerElementSize = Size(placeable.width.toFloat(), placeable.height.toFloat())
+                    // 3. Report the size to the parent layout
+                    layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
+                }
+                .wrapContentSize(unbounded = true)
+        ) {
             content()
         }
     }
