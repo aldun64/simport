@@ -53,15 +53,15 @@ sealed class ResponseTime(private val unit: DurationUnit) : InstantaneousMetric(
 
     class Global(scenario: Scenario, unit: DurationUnit = DurationUnit.SECONDS) : ResponseTime(unit) {
         init {
-            for (source in scenario.allNodes.asSequence().filterIsInstance<Source<*>>()) {
+            for (source in scenario.allNodeGroups.asSequence().filterIsInstance<Source<*>>()) {
                 source.onEmit { notifyEnter(it) }
             }
 
-            for (sink in scenario.allNodes.asSequence().filterIsInstance<OutputSink<*>>()) {
+            for (sink in scenario.allNodeGroups.asSequence().filterIsInstance<OutputSink<*>>()) {
                 sink.onEnter { notifyLeave(it) }
             }
 
-            for (sink in scenario.allNodes.asSequence().filterIsInstance<LossSink<*>>()) {
+            for (sink in scenario.allNodeGroups.asSequence().filterIsInstance<LossSink<*>>()) {
                 sink.onEnter { notifyLost(it) }
             }
         }

@@ -30,7 +30,7 @@ sealed class InterDepartureTime(private val unit: DurationUnit) : InstantaneousM
 
     class Global(scenario: Scenario, unit: DurationUnit = DurationUnit.SECONDS) : InterDepartureTime(unit) {
         init {
-            for (sink in scenario.allNodes.asSequence().filterIsInstance<OutputSink<*>>()) {
+            for (sink in scenario.allNodeGroups.asSequence().filterIsInstance<OutputSink<*>>()) {
                 sink.onEnter { notifySeen() }
             }
         }

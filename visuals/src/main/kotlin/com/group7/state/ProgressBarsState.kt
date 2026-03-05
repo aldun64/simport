@@ -20,7 +20,7 @@ class ProgressBarsState(val scenario: Scenario) {
 
     /** Per-nodegroup delay queue events that are still ongoing */
     private val bufferProgressBars: Map<NodeGroup, MutableList<ProgressBar>> =
-        scenario.allNodes.associateWith { node ->
+        scenario.allNodeGroups.associateWith { node ->
             val progressBars = mutableListOf<ProgressBar>()
             if (node is DisplayProgressBars) {
                 node.onCreateProgressBar { label, delay ->
@@ -37,7 +37,7 @@ class ProgressBarsState(val scenario: Scenario) {
         }
 
     private val activeProgressBars: Map<NodeGroup, SnapshotStateSet<ProgressBar>> =
-        scenario.allNodes.associateWith { mutableStateSetOf() }
+        scenario.allNodeGroups.associateWith { mutableStateSetOf() }
 
     fun getProgressBars(nodeGroup: NodeGroup) = activeProgressBars.getValue(nodeGroup)
 

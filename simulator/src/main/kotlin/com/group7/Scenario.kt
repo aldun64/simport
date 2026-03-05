@@ -7,7 +7,7 @@ class Scenario(val sources: List<SourceNode>) {
     val metrics
         get() = _metrics.values
 
-    val allNodes by lazy(::walk)
+    val allNodeGroups by lazy(::walk)
 
     fun addMetric(metric: MetricGroup) {
         _metrics[metric.name to metric.associatedNode] = metric

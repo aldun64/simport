@@ -9,7 +9,7 @@ fun runSimulation(
     scenario: Scenario,
     duration: Duration,
     logger: EventLog = EventLog.noop(),
-    iconProvider: IconProvider? = null,
+    iconProvider: IconProvider = IconProvider.defaultProvider(),
 ) {
     val sampler = SimulationState(scenario)
     val simulator = Simulator(logger, scenario, sampler)
@@ -24,7 +24,7 @@ fun runSimulation(
     scenario: Scenario,
     events: Int,
     logger: EventLog = EventLog.noop(),
-    iconProvider: IconProvider? = null,
+    iconProvider: IconProvider = IconProvider.defaultProvider(),
 ) {
     val sampler = SimulationState(scenario)
     val simulator = Simulator(logger, scenario, sampler)
@@ -39,7 +39,7 @@ fun runSimulations(
     scenarios: Map<String, Scenario>,
     duration: Duration,
     logger: (String) -> EventLog = { EventLog.noop() },
-    iconProvider: IconProvider? = null,
+    iconProvider: IconProvider = IconProvider.defaultProvider(),
 ) {
     val simulations =
         scenarios.entries
@@ -61,9 +61,13 @@ fun runSimulations(
                 )
             )
             .toImmutableMap()
-    runVisualisation { MultiVisualisation(simulations, iconProvider = iconProvider) }
+    runVisualisation { MultiVisualisation(simulations, iconProvider) }
 }
 
-fun runLiveSimulation(scenario: Scenario, logger: EventLog = EventLog.noop(), iconProvider: IconProvider? = null) {
-    runVisualisation { LiveVisualisation(scenario, logger, iconProvider = iconProvider) }
+fun runLiveSimulation(
+    scenario: Scenario,
+    logger: EventLog = EventLog.noop(),
+    iconProvider: IconProvider = IconProvider.defaultProvider(),
+) {
+    runVisualisation { LiveVisualisation(scenario, logger, iconProvider) }
 }

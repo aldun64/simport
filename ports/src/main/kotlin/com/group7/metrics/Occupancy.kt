@@ -23,11 +23,11 @@ sealed class Occupancy : ContinuousMetric() {
             private set
 
         init {
-            for (source in scenario.allNodes.asSequence().filterIsInstance<Source<*>>()) {
+            for (source in scenario.allNodeGroups.asSequence().filterIsInstance<Source<*>>()) {
                 source.onEmit { current++ }
             }
 
-            for (sink in scenario.allNodes.asSequence().filterIsInstance<Sink<*>>()) {
+            for (sink in scenario.allNodeGroups.asSequence().filterIsInstance<Sink<*>>()) {
                 sink.onEnter { current-- }
             }
         }

@@ -17,7 +17,7 @@ sealed class ResidenceTime(scenario: Scenario, private val unit: DurationUnit) :
     private val totalDurations = mutableMapOf<Any?, Duration>()
 
     init {
-        for (sink in scenario.allNodes.asSequence().filterIsInstance<LossSink<*>>()) {
+        for (sink in scenario.allNodeGroups.asSequence().filterIsInstance<LossSink<*>>()) {
             sink.onEnter { notifyLost(it) }
         }
     }
@@ -58,7 +58,7 @@ sealed class ResidenceTime(scenario: Scenario, private val unit: DurationUnit) :
             container.onEnter { notifyEnter(it) }
             container.onLeave { notifyLeave(it) }
 
-            for (sink in scenario.allNodes.asSequence().filterIsInstance<OutputSink<*>>()) {
+            for (sink in scenario.allNodeGroups.asSequence().filterIsInstance<OutputSink<*>>()) {
                 sink.onEnter { notifyLeaveSimulation(it) }
             }
         }
@@ -71,11 +71,11 @@ sealed class ResidenceTime(scenario: Scenario, private val unit: DurationUnit) :
 
     class Global(scenario: Scenario, unit: DurationUnit = DurationUnit.SECONDS) : ResidenceTime(scenario, unit) {
         init {
-            for (source in scenario.allNodes.asSequence().filterIsInstance<Source<*>>()) {
+            for (source in scenario.allNodeGroups.asSequence().filterIsInstance<Source<*>>()) {
                 source.onEmit { notifyEnter(it) }
             }
 
-            for (sink in scenario.allNodes.asSequence().filterIsInstance<OutputSink<*>>()) {
+            for (sink in scenario.allNodeGroups.asSequence().filterIsInstance<OutputSink<*>>()) {
                 sink.onEnter {
                     notifyLeave(it)
                     notifyLeaveSimulation(it)

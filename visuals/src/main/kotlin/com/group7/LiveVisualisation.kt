@@ -28,13 +28,16 @@ import kotlinx.coroutines.launch
 private val formatter = DateTimeFormatter.ofPattern("HH:mm:ss.SSS yyyy-MM-dd").withZone(ZoneOffset.UTC)
 
 @Composable
-fun LiveVisualisation(scenario: Scenario, logger: EventLog = EventLog.noop(), iconProvider: IconProvider?) {
-    val simulation = remember { SimulationState(scenario) }
+fun LiveVisualisation(
+    scenario: Scenario,
+    logger: EventLog = EventLog.noop(),
+    iconProvider: IconProvider = IconProvider.defaultProvider(),
+) {
+    val simulation = remember { SimulationState(scenario, iconProvider) }
     val simulator = remember { SimulatorModel(Simulator(logger, scenario, simulation)) }
-    val scenarioLayout = remember { ScenarioLayout(scenario, iconProvider) }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(Unit) { simulator.run { scenarioLayout.refresh() } }
+    LaunchedEffect(Unit) { simulator.run() }
 
     SimulationTabLayout(
         "Simulation",
@@ -70,7 +73,6 @@ fun LiveVisualisation(scenario: Scenario, logger: EventLog = EventLog.noop(), ic
                             simulation.beginBatch()
                             simulator.step(scope)
                             simulation.endBatch()
-                            scenarioLayout.refresh()
                         }
                     },
                     enabled = simulator.stepDuration != null,

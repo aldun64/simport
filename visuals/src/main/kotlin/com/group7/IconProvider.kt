@@ -11,6 +11,25 @@ import kotlin.reflect.KClass
 
 interface IconProvider {
     fun generateIcon(node: Node): NodeIcon?
+
+    companion object {
+        fun defaultProvider(): IconProvider =
+            ByTypeIconProvider().apply {
+                register(QueueNode::class, SVGIcon(Res.drawable.queueIcon))
+                register(BoundedQueueNode::class, SVGIcon(Res.drawable.queueIcon))
+                register(PullForkNode::class, SVGIcon(Res.drawable.forkIcon))
+                register(PushForkNode::class, SVGIcon(Res.drawable.forkIcon))
+                register(PullJoinNode::class, SVGIcon(Res.drawable.joinIcon))
+                register(PushJoinNode::class, SVGIcon(Res.drawable.joinIcon))
+                register(MatchNode::class, SVGIcon(Res.drawable.matchIcon))
+                register(SplitNode::class, SVGIcon(Res.drawable.splitIcon))
+                register(PumpNode::class, SVGIcon(Res.drawable.pumpIcon))
+                register(ArrivalNode::class, SVGIcon(Res.drawable.arrivalIcon))
+                register(SinkNode::class, SVGIcon(Res.drawable.sinkIcon))
+                register(ServiceNode::class, SVGIcon(Res.drawable.serviceIcon))
+                register(DelayNode::class, SVGIcon(Res.drawable.delayIcon))
+            }
+    }
 }
 
 class ByTypeIconProvider : IconProvider {
@@ -25,24 +44,4 @@ class ByTypeIconProvider : IconProvider {
     override fun generateIcon(node: Node): NodeIcon? {
         return typeToIcon[node::class]
     }
-}
-
-object IconProviders {
-    // example of using the ByTypeIconProvider
-    fun defaultProvider(): IconProvider =
-        ByTypeIconProvider().apply {
-            register(QueueNode::class, SVGIcon(Res.drawable.queueIcon))
-            register(BoundedQueueNode::class, SVGIcon(Res.drawable.queueIcon))
-            register(PullForkNode::class, SVGIcon(Res.drawable.forkIcon))
-            register(PushForkNode::class, SVGIcon(Res.drawable.forkIcon))
-            register(PullJoinNode::class, SVGIcon(Res.drawable.joinIcon))
-            register(PushJoinNode::class, SVGIcon(Res.drawable.joinIcon))
-            register(MatchNode::class, SVGIcon(Res.drawable.matchIcon))
-            register(SplitNode::class, SVGIcon(Res.drawable.splitIcon))
-            register(PumpNode::class, SVGIcon(Res.drawable.pumpIcon))
-            register(ArrivalNode::class, SVGIcon(Res.drawable.arrivalIcon))
-            register(SinkNode::class, SVGIcon(Res.drawable.sinkIcon))
-            register(ServiceNode::class, SVGIcon(Res.drawable.serviceIcon))
-            register(DelayNode::class, SVGIcon(Res.drawable.delayIcon))
-        }
 }

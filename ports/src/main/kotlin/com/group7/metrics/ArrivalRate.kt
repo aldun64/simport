@@ -23,7 +23,7 @@ sealed class ArrivalRate(unit: DurationUnit) : RateMetric(unit) {
 
     class Global(scenario: Scenario, unit: DurationUnit) : ArrivalRate(unit) {
         init {
-            for (source in scenario.allNodes.asSequence().filterIsInstance<Source<*>>()) {
+            for (source in scenario.allNodeGroups.asSequence().filterIsInstance<Source<*>>()) {
                 source.onEmit { notify() }
             }
         }

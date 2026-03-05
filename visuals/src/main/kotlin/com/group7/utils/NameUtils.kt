@@ -10,7 +10,7 @@ fun assignNodeNames(scenario: Scenario): Map<NodeGroup, String> {
     val usedNames = mutableSetOf<String>()
     val assignedNodeNames = mutableMapOf<NodeGroup, String>()
 
-    for (node in scenario.allNodes) {
+    for (node in scenario.allNodeGroups) {
         if (node !is Container<*>) {
             continue
         }

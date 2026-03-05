@@ -23,7 +23,7 @@ sealed class Throughput(unit: DurationUnit) : RateMetric(unit) {
 
     class Global(scenario: Scenario, unit: DurationUnit) : Throughput(unit) {
         init {
-            for (sink in scenario.allNodes.asSequence().filterIsInstance<OutputSink<*>>()) {
+            for (sink in scenario.allNodeGroups.asSequence().filterIsInstance<OutputSink<*>>()) {
                 sink.onEnter { notify() }
             }
         }

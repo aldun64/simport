@@ -10,9 +10,11 @@ import com.group7.demos.demoPolicySweep
 
 internal fun main() {
     if (true) {
-        runVisualisation { LiveVisualisation(generatePort().first, iconProvider = IconProviders.defaultProvider()) }
+        runVisualisation {
+            LiveVisualisation(remember { generatePort().first })
+        }
     } else {
-        runVisualisation { MultiVisualisation(remember { demoPolicySweep() }, IconProviders.defaultProvider()) }
+        runVisualisation { MultiVisualisation(remember { demoPolicySweep() }) }
     }
 }
 

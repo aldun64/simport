@@ -16,7 +16,10 @@ import kotlinx.collections.immutable.ImmutableMap
 
 /** MultiVisualisation displays multiple completed simulations. */
 @Composable
-fun MultiVisualisation(simulations: ImmutableMap<String, SimulationState>, iconProvider: IconProvider?) {
+fun MultiVisualisation(
+    simulations: ImmutableMap<String, SimulationState>,
+    iconProvider: IconProvider = IconProvider.defaultProvider(),
+) {
 
     var topTab by remember { mutableStateOf(0) }
 

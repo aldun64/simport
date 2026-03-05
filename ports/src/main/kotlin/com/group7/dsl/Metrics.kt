@@ -30,7 +30,7 @@ fun trackGlobal(metricFactory: GlobalMetricFactory) {
 context(metricsScope: MetricsBuilderScope)
 internal fun trackNotNull(metricFactory: (NodeGroup, Scenario) -> MetricGroup?) {
     val scenario = metricsScope.asImpl().scenario
-    for (node in scenario.allNodes) {
+    for (node in scenario.allNodeGroups) {
         val metric = metricFactory(node, scenario) ?: continue
         metricsScope.asImpl().addMetric(metric)
     }

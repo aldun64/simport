@@ -38,7 +38,7 @@ class SimulatorModel(private val simulator: Simulator) {
                         ?: 0L)
             )
 
-    suspend fun run(onStep: () -> Unit = {}) {
+    suspend fun run() {
         snapshotFlow { Triple(isRunning, playbackSpeed, runToken) }
             .collectLatest { (isRunning, playbackSpeed) ->
                 updateBaseTime()
@@ -56,7 +56,6 @@ class SimulatorModel(private val simulator: Simulator) {
                                 simulator.nextStep()
                                 nextEventTime = null
                                 currentBaseTime = simulator.currentTime.toEpochMilliseconds()
-                                onStep()
                             }
                             this@SimulatorModel.isRunning = false
                         }
