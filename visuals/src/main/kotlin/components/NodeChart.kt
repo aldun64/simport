@@ -204,36 +204,36 @@ private fun SteadyStatePill() {
     Box(
         modifier =
             Modifier.background(SteadyStateColor, shape = RoundedCornerShape(4.dp))
-                .padding(horizontal = Dimensions.spacingSm, vertical = Dimensions.spacingXxs),
+                .padding(horizontal = Dimensions.spacingSm, vertical = Dimensions.spacingXxs)
     ) {
-        Text(
-            text = "Steady State",
-            style = MaterialTheme.typography.labelSmall,
-            color = Color.White,
-        )
+        Text(text = "Steady State", style = MaterialTheme.typography.labelSmall, color = Color.White)
     }
 }
 
-private enum class PointerDirection { Down, Left }
+private enum class PointerDirection {
+    Down,
+    Left,
+}
 
 @Composable
 private fun TrianglePointer(direction: PointerDirection) {
     Canvas(modifier = Modifier.size(8.dp)) {
-        val path = androidx.compose.ui.graphics.Path().apply {
-            when (direction) {
-                PointerDirection.Down -> {
-                    moveTo(0f, 0f)
-                    lineTo(size.width, 0f)
-                    lineTo(size.width / 2f, size.height)
+        val path =
+            androidx.compose.ui.graphics.Path().apply {
+                when (direction) {
+                    PointerDirection.Down -> {
+                        moveTo(0f, 0f)
+                        lineTo(size.width, 0f)
+                        lineTo(size.width / 2f, size.height)
+                    }
+                    PointerDirection.Left -> {
+                        moveTo(size.width, 0f)
+                        lineTo(size.width, size.height)
+                        lineTo(0f, size.height / 2f)
+                    }
                 }
-                PointerDirection.Left -> {
-                    moveTo(size.width, 0f)
-                    lineTo(size.width, size.height)
-                    lineTo(0f, size.height / 2f)
-                }
+                close()
             }
-            close()
-        }
         drawPath(path, SteadyStateColor)
     }
 }
