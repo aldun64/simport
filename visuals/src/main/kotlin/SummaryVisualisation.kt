@@ -100,6 +100,8 @@ fun SummaryVisualisation(simulations: ImmutableMap<String, MetricsPanelState>) {
     var viewMode by remember { mutableStateOf(ChartViewMode.Average) }
     var showCi by remember { mutableStateOf(true) }
     var numBins by remember { mutableStateOf<Int?>(null) } // null = auto (Sturges' rule)
+    var showDensity by remember { mutableStateOf(false) }
+    var logScale by remember { mutableStateOf(false) }
 
     // Coerce to a valid enabled mode when available modes change
     LaunchedEffect(availableModes, modeEnabled) {
@@ -184,22 +186,30 @@ fun SummaryVisualisation(simulations: ImmutableMap<String, MetricsPanelState>) {
                 LabeledSwitch("Show CI", checked = showCi, onCheckedChange = { showCi = it })
             }
             if (viewMode == ChartViewMode.Histogram) {
-                LabeledSlider(
-                    value = (numBins ?: 25).toFloat(),
-                    onValueChange = { numBins = it.roundToInt() },
-                    valueRange = 3f..100f,
-                    steps = 96,
-                    minLabel = "3",
-                    maxLabel = "100",
-                    valueLabel = "Bins: ${numBins ?: "Auto"}",
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(
-                    onClick = { numBins = null },
-                    enabled = numBins != null,
-                    modifier = Modifier.alpha(if (numBins != null) 1f else 0f),
-                ) {
-                    Text("Auto")
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        LabeledSlider(
+                            value = (numBins ?: 25).toFloat(),
+                            onValueChange = { numBins = it.roundToInt() },
+                            valueRange = 3f..100f,
+                            steps = 96,
+                            minLabel = "3",
+                            maxLabel = "100",
+                            valueLabel = "Bins: ${numBins ?: "Auto"}",
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(
+                            onClick = { numBins = null },
+                            enabled = numBins != null,
+                            modifier = Modifier.alpha(if (numBins != null) 1f else 0f),
+                        ) {
+                            Text("Auto")
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(Dimensions.spacingSm)) {
+                        LabeledSwitch("Density", checked = showDensity, onCheckedChange = { showDensity = it })
+                        LabeledSwitch("Log X", checked = logScale, onCheckedChange = { logScale = it })
+                    }
                 }
             }
         }
@@ -237,6 +247,8 @@ fun SummaryVisualisation(simulations: ImmutableMap<String, MetricsPanelState>) {
                                 metricByScenario = filteredMetrics,
                                 simulations = simulations,
                                 numBins = numBins,
+                                showDensity = showDensity,
+                                logScale = logScale,
                             )
                     }
                 }

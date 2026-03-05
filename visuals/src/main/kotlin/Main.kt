@@ -8,7 +8,7 @@ import com.group7.generatePort
 import demos.demoPolicySweep
 
 internal fun main() {
-    if (true) {
+    if (false) {
         runVisualisation { LiveVisualisation(generatePort().first, iconProvider = IconProviders.defaultProvider()) }
     } else {
         runVisualisation { MultiVisualisation(remember { demoPolicySweep() }, IconProviders.defaultProvider()) }
