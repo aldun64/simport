@@ -9,8 +9,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateSet
 import com.group7.NodeGroup
 import com.group7.Scenario
 import com.group7.Simulator
-import com.group7.properties.DisplayProgressBars
-import com.group7.properties.ProgressBar
+import com.group7.properties.HasProgressBars
 import kotlin.time.Instant
 
 class ProgressBarsState(val scenario: Scenario) {
@@ -22,7 +21,7 @@ class ProgressBarsState(val scenario: Scenario) {
     private val bufferProgressBars: Map<NodeGroup, MutableList<ProgressBar>> =
         scenario.allNodeGroups.associateWith { node ->
             val progressBars = mutableListOf<ProgressBar>()
-            if (node is DisplayProgressBars) {
+            if (node is HasProgressBars) {
                 node.onCreateProgressBar { label, delay ->
                     progressBars.add(
                         ProgressBar(

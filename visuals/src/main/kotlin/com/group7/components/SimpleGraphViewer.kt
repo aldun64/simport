@@ -31,8 +31,8 @@ import androidx.compose.ui.unit.toIntRect
 import androidx.compose.ui.unit.toRect
 import com.group7.*
 import com.group7.channels.ChannelType
-import com.group7.properties.ProgressBar
 import com.group7.state.PortDisplayState
+import com.group7.state.ProgressBar
 import com.group7.state.SimulationState
 import com.group7.utils.toRateStringWithBestUnit
 import com.group7.utils.toStringWithBestUnit
@@ -281,7 +281,7 @@ fun ProgressBar(event: ProgressBar, getAnimatableTime: () -> Instant) {
     ) {
         Box(
             modifier =
-                Modifier.fillMaxWidth(1.0f - event.percentageRemaining(getAnimatableTime()).toFloat())
+                Modifier.fillMaxWidth(event.proportionCompleted(getAnimatableTime()))
                     .fillMaxHeight()
                     .background(MaterialTheme.colorScheme.primary)
         )

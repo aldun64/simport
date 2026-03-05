@@ -1,6 +1,4 @@
-package com.group7
-
-import com.group7.metrics.MetricGroup
+package com.group7.properties
 
 sealed interface DisplayProperty
 
@@ -8,13 +6,7 @@ class GroupDisplayProperty(val name: String, val list: List<DisplayProperty>) : 
     constructor(name: String) : this(name, emptyList())
 
     constructor(name: String, vararg properties: DisplayProperty) : this(name, properties.toList())
-
-    fun addChild(other: DisplayProperty): GroupDisplayProperty {
-        return GroupDisplayProperty(name, list + other)
-    }
 }
-
-class MetricGroupDisplayProperty(val metricGroup: MetricGroup) : DisplayProperty
 
 /* Displays a line of text in the sidepanel */
 class TextDisplayProperty(val string: String) : DisplayProperty
