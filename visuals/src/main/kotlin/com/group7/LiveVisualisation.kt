@@ -51,7 +51,7 @@ fun LiveVisualisation(
     SimulationTabLayout(
         "Simulation",
         simulation,
-        getAnimatableTime = { simulator.currentTime },
+        getAnimatableTime = { simulator.progressBarsTime },
         iconProvider = iconProvider,
     ) {
         HorizontalDivider()
