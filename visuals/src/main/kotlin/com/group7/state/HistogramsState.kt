@@ -8,10 +8,12 @@ import com.dynatrace.dynahist.layout.LogQuadraticLayout
 import com.group7.metrics.InstantaneousMetric
 import com.group7.metrics.Metric
 import com.group7.metrics.MetricsTracker
-import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.time.Instant
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.trySendBlocking
+import kotlinx.coroutines.flow.receiveAsFlow
 
-class HistogramsState(metricsTracker: MetricsTracker, private val isBatching: () -> Boolean) {
+class HistogramsState(metricsTracker: MetricsTracker) {
     var latestTimeSeen by mutableStateOf(Instant.DISTANT_PAST)
         private set
 
@@ -21,34 +23,35 @@ class HistogramsState(metricsTracker: MetricsTracker, private val isBatching: ()
             Histogram.createDynamic(LogQuadraticLayout.create(1e-5, 1e-2, -1e15, 1e15))
         }
 
-    private val updateActions = ConcurrentLinkedQueue<() -> Unit>()
+    private val updateActions = Channel<() -> Unit>(Channel.UNLIMITED)
 
     init {
         metricsTracker.allMetrics.filterIsInstance<InstantaneousMetric>().forEach { metric ->
-            metric.onFire { currentTime, value ->
+            metric.onFire { _, value ->
                 val histogram = histograms.getValue(metric)
                 // Histograms are not thread-safe, so we enqueue updates which will later be performed on the UI
                 // thread
-                updateActions.add { histogram.addValue(value) }
-                latestTimeSeen = currentTime
+                updateActions.trySendBlocking { histogram.addValue(value) }
             }
         }
     }
 
     // Must be called on the UI thread
-    fun getHistogram(metric: Metric): Histogram? {
-        if (!isBatching()) {
-            update()
-        }
-        return histograms[metric]
+    fun getHistogram(metric: Metric) = histograms[metric]
+
+    suspend fun updateLive() {
+        updateActions.receiveAsFlow().collect { it() }
     }
 
-    // Must be called on the UI thread
-    fun update() {
-        val toUpdate = updateActions.size
-        repeat(toUpdate) {
-            val action = updateActions.poll()
+    fun flushUpdates(currentTime: Instant) {
+        while (true) {
+            val action = updateActions.tryReceive().getOrNull() ?: break
             action()
         }
+        latestTimeSeen = currentTime
+    }
+
+    fun updateTime(currentTime: Instant) {
+        latestTimeSeen = currentTime
     }
 }

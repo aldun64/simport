@@ -6,13 +6,14 @@ import com.group7.Scenario
 import com.group7.metrics.MetricsTracker
 import kotlin.time.Instant
 
-class SimulationState(val scenario: Scenario, iconProvider: IconProvider = IconProvider.defaultProvider()) : MetricReporter {
+class SimulationState(val scenario: Scenario, iconProvider: IconProvider = IconProvider.defaultProvider()) :
+    MetricReporter {
     private var isBatching = false
     private var lastUpdateTime = Instant.DISTANT_PAST
 
-    private val metricsTracker = MetricsTracker(scenario)
+    private val metricsTracker = MetricsTracker(scenario, downsample = true)
     val chartsState = ChartsState(metricsTracker)
-    val histogramsState = HistogramsState(metricsTracker, ::isBatching)
+    val histogramsState = HistogramsState(metricsTracker)
     val portDisplayState = PortDisplayState(scenario, iconProvider)
     val progressBarsState = ProgressBarsState(scenario)
 
@@ -27,6 +28,7 @@ class SimulationState(val scenario: Scenario, iconProvider: IconProvider = IconP
             chartsState.update(currentTime, false)
             portDisplayState.refresh()
             progressBarsState.update(currentTime)
+            histogramsState.updateTime(currentTime)
         }
     }
 
@@ -39,6 +41,10 @@ class SimulationState(val scenario: Scenario, iconProvider: IconProvider = IconP
         chartsState.update(lastUpdateTime, true)
         portDisplayState.refresh()
         progressBarsState.update(lastUpdateTime)
-        histogramsState.update()
+        histogramsState.flushUpdates(lastUpdateTime)
+    }
+
+    suspend fun updateLive() {
+        histogramsState.updateLive()
     }
 }

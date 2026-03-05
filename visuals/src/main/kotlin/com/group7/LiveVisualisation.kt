@@ -37,7 +37,10 @@ fun LiveVisualisation(
     val simulator = remember { SimulatorModel(Simulator(logger, scenario, simulation)) }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(Unit) { simulator.run() }
+    LaunchedEffect(Unit) {
+        launch { simulator.run() }
+        launch { simulation.updateLive() }
+    }
 
     SimulationTabLayout(
         "Simulation",
