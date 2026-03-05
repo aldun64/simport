@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.toRect
 import com.group7.*
 import com.group7.channels.ChannelType
 import com.group7.properties.ProgressBar
+import com.group7.state.SimulationState
 import com.group7.utils.isRoot
 import com.group7.utils.toRateStringWithBestUnit
 import com.group7.utils.toStringWithBestUnit
@@ -436,17 +437,18 @@ fun SimpleGraphViewer(
     // name of the simulation
     simulationName: String,
     // the data for graphing
-    metricsPanelState: MetricsPanelState,
+    simulation: SimulationState,
     // get the current time in a way that animates between simulation timesteps, see SimulationModel getCurrentTime
     getAnimatableTime: () -> Instant,
     iconProvider: IconProvider?,
 ) {
-    key(metricsPanelState) {
+    key(simulation) {
         // Whether a side panel is open
         var enableIcons by remember { mutableStateOf(true) }
         var focusedNode by remember { mutableStateOf<ElkNode?>(null) }
-        val scenarioData = remember { ScenarioLayout(metricsPanelState.scenario, iconProvider) }
-        LaunchedEffect(metricsPanelState.latestTimeDisplayed) { scenarioData.refresh() }
+        val scenarioData = remember { ScenarioLayout(simulation.scenario, iconProvider) }
+        // TODO dodgy
+        LaunchedEffect(simulation.progressBarsState.latestTimeSeen) { scenarioData.refresh() }
 
         Row(modifier = Modifier.fillMaxSize()) {
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
@@ -465,7 +467,7 @@ fun SimpleGraphViewer(
                         getAnimatableTime,
                         {
                             val nodeGroup = scenarioData.getNodeGroupFromElkNode(it)!!
-                            metricsPanelState.getProgressBars(nodeGroup)
+                            simulation.progressBarsState.getProgressBars(nodeGroup)
                         },
                         scenarioData.iconConfig,
                         enableIcons,
@@ -480,7 +482,7 @@ fun SimpleGraphViewer(
                         scenarioData.getNodeGroupFromElkNode(focusedNode!!)!!,
                         { focusedNode = null },
                         mutableDisplayProperty.value,
-                        metricsPanelState,
+                        simulation,
                         simulationName,
                     )
                 }

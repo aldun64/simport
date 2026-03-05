@@ -12,7 +12,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.collectLatest
 
-class SimulationModel(private val simulator: Simulator) {
+class SimulatorModel(private val simulator: Simulator) {
     var isRunning by mutableStateOf(false)
         private set
 
@@ -58,7 +58,7 @@ class SimulationModel(private val simulator: Simulator) {
                                 currentBaseTime = simulator.currentTime.toEpochMilliseconds()
                                 onStep()
                             }
-                            this@SimulationModel.isRunning = false
+                            this@SimulatorModel.isRunning = false
                         }
                     }
                 }

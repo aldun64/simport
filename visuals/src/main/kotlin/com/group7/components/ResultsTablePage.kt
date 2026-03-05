@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import com.group7.Dimensions
 import com.group7.metrics.LongColumn
 import com.group7.metrics.MetricColumn
+import com.group7.state.SimulationState
 import com.group7.utils.GLOBAL_NODE_LABEL
 import com.group7.utils.assignNodeNames
 import java.awt.Toolkit
@@ -55,7 +56,7 @@ private data class FlatRow(
     val valueCells: List<TableCell>,
 )
 
-private fun buildFlatRows(simulations: ImmutableMap<String, MetricsPanelState>): List<FlatRow> =
+private fun buildFlatRows(simulations: ImmutableMap<String, SimulationState>): List<FlatRow> =
     simulations.flatMap { (simName, state) ->
         val nodeNames = assignNodeNames(state.scenario)
         state.metricGroups.values.flatten().map { group ->
@@ -67,7 +68,7 @@ private fun buildFlatRows(simulations: ImmutableMap<String, MetricsPanelState>):
                     group.resultColumns().map { col ->
                         when (col) {
                             is MetricColumn -> {
-                                val metricVal = col.metric?.let { state.getLatestValue(it) }
+                                val metricVal = col.metric?.let { state.chartsState.getLatestValue(it) }
                                 if (metricVal == null || metricVal.isNaN()) {
                                     TableCell(NO_VALUE_PLACEHOLDER, "Convergence not yet reached")
                                 } else {
@@ -84,7 +85,7 @@ private fun buildFlatRows(simulations: ImmutableMap<String, MetricsPanelState>):
     }
 
 private fun buildSections(
-    simulations: ImmutableMap<String, MetricsPanelState>,
+    simulations: ImmutableMap<String, SimulationState>,
     grouping: ResultsGrouping,
     splitByNode: Boolean,
     selectedMetrics: Set<String>? = null,
@@ -199,7 +200,7 @@ private fun exportCsvFile(csvContent: String, suggestedFileName: String) {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ResultsTablePage(simulations: ImmutableMap<String, MetricsPanelState>, showToolbar: Boolean = true) {
+fun ResultsTablePage(simulations: ImmutableMap<String, SimulationState>, showToolbar: Boolean = true) {
     var grouping by remember { mutableStateOf(ResultsGrouping.SIMULATION) }
     var splitByNode by remember { mutableStateOf(true) }
 
@@ -214,7 +215,7 @@ fun ResultsTablePage(simulations: ImmutableMap<String, MetricsPanelState>, showT
     var selectedNodes by remember(allNodeNames) { mutableStateOf(allNodeNames.toPersistentSet()) }
     var selectedSimulations by remember(allSimNames) { mutableStateOf(allSimNames.toPersistentSet()) }
 
-    val timeKeys = simulations.values.map { it.latestTimeSeen }
+    val timeKeys = simulations.values.map { it.chartsState.latestTimeSeen }
     val sections =
         remember(simulations, grouping, splitByNode, timeKeys, selectedMetrics, selectedNodes, selectedSimulations) {
             buildSections(

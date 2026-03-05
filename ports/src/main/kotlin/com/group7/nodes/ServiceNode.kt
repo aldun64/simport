@@ -55,7 +55,7 @@ class ServiceNode<T>(
 
     override fun properties() = super<Service>.properties() + delayProvider.displayProperty
 
-    override fun createProgressBar(
+    override fun onCreateProgressBar(
         callback:
             context(Simulator)
             (label: String, delay: Duration) -> Unit

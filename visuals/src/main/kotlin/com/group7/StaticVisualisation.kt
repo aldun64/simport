@@ -1,18 +1,18 @@
 package com.group7
 
 import androidx.compose.runtime.Composable
-import com.group7.components.MetricsPanelState
+import com.group7.state.SimulationState
 
 @Composable
 fun StaticVisualisation(
-    metricsPanelState: MetricsPanelState,
+    simulation: SimulationState,
     simulationName: String = "Simulation",
     iconProvider: IconProvider?,
 ) {
     SimulationTabLayout(
         simulationName,
-        metricsPanelState,
+        simulation,
         iconProvider = iconProvider,
-        getAnimatableTime = { metricsPanelState.latestTimeDisplayed },
+        getAnimatableTime = { simulation.progressBarsState.latestTimeSeen },
     )
 }

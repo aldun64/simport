@@ -12,7 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.group7.components.MetricsPanelState
+import com.group7.state.SimulationState
 import kotlinx.collections.immutable.ImmutableMap
 
 private object SimPickerDimensions {
@@ -21,10 +21,7 @@ private object SimPickerDimensions {
 }
 
 @Composable
-fun IndividualStaticSimulationPicker(
-    simulations: ImmutableMap<String, MetricsPanelState>,
-    iconProvider: IconProvider?,
-) {
+fun IndividualStaticSimulationPicker(simulations: ImmutableMap<String, SimulationState>, iconProvider: IconProvider?) {
     val simulationNames = simulations.keys.sorted()
     var simulationTab by remember { mutableStateOf(0) }
 

@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import com.group7.components.*
 import com.group7.metrics.InstantaneousMetric
 import com.group7.metrics.MetricGroup
+import com.group7.state.SimulationState
 import com.group7.utils.GLOBAL_NODE_LABEL
 import com.group7.utils.assignNodeNames
 import kotlin.math.roundToInt
@@ -29,7 +30,7 @@ private enum class ChartViewMode(val label: String) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SummaryVisualisation(simulations: ImmutableMap<String, MetricsPanelState>) {
+fun SummaryVisualisation(simulations: ImmutableMap<String, SimulationState>) {
     if (simulations.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No simulations to display") }
         return
@@ -76,13 +77,14 @@ fun SummaryVisualisation(simulations: ImmutableMap<String, MetricsPanelState>) {
     val averageHasData =
         hasMoments &&
             groups.entries.any { (simName, group) ->
-                group.moments?.mean?.let { mean -> simulations[simName]?.getLatestValue(mean) != null } == true
+                group.moments?.mean?.let { mean -> simulations[simName]?.chartsState?.getLatestValue(mean) != null } ==
+                    true
             }
     val histogramHasData =
         isInstantaneous &&
             groups.entries.any { (simName, group) ->
                 simulations[simName]?.let { metricsPanelState ->
-                    (group.raw?.let { metricsPanelState.getHistogram(it) }?.totalCount ?: 0) > 0
+                    (group.raw?.let { metricsPanelState.histogramsState.getHistogram(it) }?.totalCount ?: 0) > 0
                 } == true
             }
 

@@ -18,8 +18,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.group7.components.DurationPicker
-import com.group7.components.MetricsPanelState
 import com.group7.components.PlaybackSpeedSlider
+import com.group7.state.SimulationState
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import kotlin.time.toJavaInstant
@@ -29,17 +29,17 @@ private val formatter = DateTimeFormatter.ofPattern("HH:mm:ss.SSS yyyy-MM-dd").w
 
 @Composable
 fun LiveVisualisation(scenario: Scenario, logger: EventLog = EventLog.noop(), iconProvider: IconProvider?) {
-    val metricsPanelState = remember { MetricsPanelState(scenario) }
-    val simulation = remember { SimulationModel(Simulator(logger, scenario, metricsPanelState)) }
+    val simulation = remember { SimulationState(scenario) }
+    val simulator = remember { SimulatorModel(Simulator(logger, scenario, simulation)) }
     val scenarioLayout = remember { ScenarioLayout(scenario, iconProvider) }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(Unit) { simulation.run { scenarioLayout.refresh() } }
+    LaunchedEffect(Unit) { simulator.run { scenarioLayout.refresh() } }
 
     SimulationTabLayout(
         "Simulation",
-        metricsPanelState,
-        getAnimatableTime = { simulation.currentTime },
+        simulation,
+        getAnimatableTime = { simulator.currentTime },
         iconProvider = iconProvider,
     ) {
         // Playback controls at bottom - fixed height
@@ -48,40 +48,40 @@ fun LiveVisualisation(scenario: Scenario, logger: EventLog = EventLog.noop(), ic
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Button(
-                onClick = { simulation.playPause() },
+                onClick = { simulator.playPause() },
                 modifier = Modifier.width(100.dp),
-                enabled = !simulation.isStepping,
+                enabled = !simulator.isStepping,
             ) {
-                Text(if (simulation.isRunning) "Pause" else "Play")
+                Text(if (simulator.isRunning) "Pause" else "Play")
             }
 
             PlaybackSpeedSlider(
-                currentSpeed = simulation.playbackSpeed,
-                onSpeedChange = { simulation.playbackSpeed = it },
+                currentSpeed = simulator.playbackSpeed,
+                onSpeedChange = { simulator.playbackSpeed = it },
                 modifier = Modifier.weight(1f),
             )
 
-            if (simulation.isStepping) {
-                Button(onClick = { scope.launch { simulation.stopStepping() } }) { Text("Cancel") }
+            if (simulator.isStepping) {
+                Button(onClick = { scope.launch { simulator.stopStepping() } }) { Text("Cancel") }
             } else {
                 Button(
                     onClick = {
                         scope.launch {
-                            metricsPanelState.beginBatch()
-                            simulation.step(scope)
-                            metricsPanelState.endBatch()
+                            simulation.beginBatch()
+                            simulator.step(scope)
+                            simulation.endBatch()
                             scenarioLayout.refresh()
                         }
                     },
-                    enabled = simulation.stepDuration != null,
+                    enabled = simulator.stepDuration != null,
                 ) {
                     Text("Step for:")
                 }
             }
 
-            DurationPicker(duration = simulation.stepDuration, onDurationChange = { simulation.stepDuration = it })
+            DurationPicker(duration = simulator.stepDuration, onDurationChange = { simulator.stepDuration = it })
 
-            val time = formatter.format(simulation.currentTime.toJavaInstant())
+            val time = formatter.format(simulator.currentTime.toJavaInstant())
             Text(
                 time,
                 fontFamily = FontFamily.Monospace,

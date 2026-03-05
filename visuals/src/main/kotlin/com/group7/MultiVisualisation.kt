@@ -10,13 +10,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import com.group7.components.MetricsPanelState
 import com.group7.components.ResultsTablePage
+import com.group7.state.SimulationState
 import kotlinx.collections.immutable.ImmutableMap
 
 /** MultiVisualisation displays multiple completed simulations. */
 @Composable
-fun MultiVisualisation(simulations: ImmutableMap<String, MetricsPanelState>, iconProvider: IconProvider?) {
+fun MultiVisualisation(simulations: ImmutableMap<String, SimulationState>, iconProvider: IconProvider?) {
 
     var topTab by remember { mutableStateOf(0) }
 
@@ -36,7 +36,7 @@ fun MultiVisualisation(simulations: ImmutableMap<String, MetricsPanelState>, ico
 }
 
 @Composable
-private fun SummarySubPage(simulations: ImmutableMap<String, MetricsPanelState>) {
+private fun SummarySubPage(simulations: ImmutableMap<String, SimulationState>) {
     var subTab by remember { mutableStateOf(0) }
 
     Column(Modifier.fillMaxSize()) {

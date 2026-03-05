@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.group7.*
+import com.group7.state.SimulationState
 
 @Composable
 fun PropertyLine(fieldName: String, fieldValue: String?) {
@@ -43,7 +44,7 @@ fun PropertyLine(fieldName: String, fieldValue: String?) {
 @Composable
 fun GroupDisplayProperty(
     group: GroupDisplayProperty,
-    metricsPanel: MetricsPanelState,
+    metricsPanel: SimulationState,
     simulationName: String,
     modifier: Modifier = Modifier,
 ) {
@@ -87,7 +88,7 @@ fun DisplayPropertyPanel(
     node: NodeGroup,
     onPanelClose: () -> Unit,
     displayProperty: GroupDisplayProperty,
-    metricsPanel: MetricsPanelState,
+    metricsPanel: SimulationState,
     simulationName: String,
 ) {
     Surface(modifier = Modifier.fillMaxSize(), tonalElevation = 1.dp) {

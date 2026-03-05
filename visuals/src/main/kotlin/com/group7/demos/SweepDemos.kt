@@ -1,7 +1,7 @@
 package com.group7.demos
 
 import com.group7.*
-import com.group7.components.MetricsPanelState
+import com.group7.state.SimulationState
 import kotlin.time.Duration.Companion.days
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.toImmutableMap
@@ -20,18 +20,18 @@ fun demoPolicySweep() =
         }
     )
 
-private fun sweep(scenarios: List<Pair<String, Scenario>>): ImmutableMap<String, MetricsPanelState> {
+private fun sweep(scenarios: List<Pair<String, Scenario>>): ImmutableMap<String, SimulationState> {
     // Run simulations
     val runFor = 5.days
     return scenarios
         .associate { (name, scenario) ->
-            val metricsPanelState = MetricsPanelState(scenario)
-            val simulator = Simulator(EventLog.noop(), scenario, metricsPanelState)
-            metricsPanelState.beginBatch()
+            val simulation = SimulationState(scenario)
+            val simulator = Simulator(EventLog.noop(), scenario, simulation)
+            simulation.beginBatch()
             simulator.runFor(runFor)
-            metricsPanelState.endBatch()
+            simulation.endBatch()
 
-            name to metricsPanelState
+            name to simulation
         }
         .toImmutableMap()
 }

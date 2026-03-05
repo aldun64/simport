@@ -15,9 +15,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.*
 import com.group7.components.DebugPanel
-import com.group7.components.MetricsPanelState
 import com.group7.components.ResultsTablePage
 import com.group7.components.SimpleGraphViewer
+import com.group7.state.SimulationState
 import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentMapOf
 
@@ -30,7 +30,7 @@ enum class SimulationTab(val label: String) {
 @Composable
 fun SimulationTabLayout(
     simulationName: String,
-    metricsPanelState: MetricsPanelState,
+    simulation: SimulationState,
     showResultsToolbar: Boolean = false,
     iconProvider: IconProvider?,
     getAnimatableTime: () -> Instant,
@@ -62,11 +62,11 @@ fun SimulationTabLayout(
             }
         }
 
-        val simulations = persistentMapOf(simulationName to metricsPanelState)
+        val simulations = persistentMapOf(simulationName to simulation)
         Box(Modifier.weight(1f).clipToBounds()) {
             when (selectedTab) {
                 SimulationTab.GraphViewer ->
-                    SimpleGraphViewer(simulationName, metricsPanelState, getAnimatableTime, iconProvider)
+                    SimpleGraphViewer(simulationName, simulation, getAnimatableTime, iconProvider)
                 SimulationTab.Metrics -> SummaryVisualisation(simulations)
                 SimulationTab.ResultsTable -> ResultsTablePage(simulations, showToolbar = showResultsToolbar)
             }

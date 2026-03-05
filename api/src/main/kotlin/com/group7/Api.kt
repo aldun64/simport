@@ -1,6 +1,6 @@
 package com.group7
 
-import com.group7.components.MetricsPanelState
+import com.group7.state.SimulationState
 import java.util.stream.Collectors
 import kotlin.time.Duration
 import kotlinx.collections.immutable.toImmutableMap
@@ -11,7 +11,7 @@ fun runSimulation(
     logger: EventLog = EventLog.noop(),
     iconProvider: IconProvider? = null,
 ) {
-    val sampler = MetricsPanelState(scenario)
+    val sampler = SimulationState(scenario)
     val simulator = Simulator(logger, scenario, sampler)
     sampler.beginBatch()
     simulator.runFor(duration)
@@ -26,7 +26,7 @@ fun runSimulation(
     logger: EventLog = EventLog.noop(),
     iconProvider: IconProvider? = null,
 ) {
-    val sampler = MetricsPanelState(scenario)
+    val sampler = SimulationState(scenario)
     val simulator = Simulator(logger, scenario, sampler)
     sampler.beginBatch()
     simulator.runFor(events)
@@ -45,7 +45,7 @@ fun runSimulations(
         scenarios.entries
             .parallelStream()
             .map { (scenarioName, scenario) ->
-                val sampler = MetricsPanelState(scenario)
+                val sampler = SimulationState(scenario)
                 val simulator = Simulator(logger(scenarioName), scenario, sampler)
                 sampler.beginBatch()
                 simulator.runFor(duration)

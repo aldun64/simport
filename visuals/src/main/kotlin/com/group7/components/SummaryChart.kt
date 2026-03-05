@@ -20,6 +20,8 @@ import com.group7.generateDistinctColors
 import com.group7.metrics.ContinuousMetric
 import com.group7.metrics.Metric
 import com.group7.metrics.MetricGroup
+import com.group7.metrics.unzip
+import com.group7.state.SimulationState
 import com.patrykandpatrick.vico.compose.cartesian.*
 import com.patrykandpatrick.vico.compose.cartesian.axis.Axis
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
@@ -36,7 +38,7 @@ import kotlinx.collections.immutable.ImmutableMap
 @Composable
 fun SummaryChart(
     metricByScenario: ImmutableMap<String, MetricGroup>,
-    simulations: Map<String, MetricsPanelState>,
+    simulations: Map<String, SimulationState>,
     showRaw: Boolean,
     showCi: Boolean = true,
 ) {
@@ -56,7 +58,7 @@ fun SummaryChart(
     var lineProvider by remember { mutableStateOf(LineCartesianLayer.LineProvider.series()) }
     var hasData by remember { mutableStateOf(false) }
 
-    LaunchedEffect(metricByScenario, showRaw, showCi, simulations.values.map { it.latestTimeSeen }) {
+    LaunchedEffect(metricByScenario, showRaw, showCi, simulations.values.map { it.chartsState.latestTimeSeen }) {
         val lines = mutableListOf<LineCartesianLayer.Line>()
         val actions = mutableListOf<LineCartesianLayerModel.BuilderScope.() -> Unit>()
         for ((simName, metricGroup) in metricByScenario) {
@@ -93,7 +95,7 @@ fun SummaryChart(
                 }
 
             for ((metric, line) in metrics) {
-                val (x, y) = metricsState.getMetricData(metric).unzip()
+                val (x, y) = metricsState.chartsState.getMetricData(metric).unzip()
                 if (x.isNotEmpty()) {
                     actions.add { series(x = x.map { (it - Simulator.START_TIME).inWholeSeconds }, y = y) }
                     lines.add(line)
@@ -197,7 +199,7 @@ fun SummaryChart(
 private fun ChartMarker(
     xValue: Double,
     metricByScenario: ImmutableMap<String, MetricGroup>,
-    simulations: Map<String, MetricsPanelState>,
+    simulations: Map<String, SimulationState>,
     showRaw: Boolean,
     scenarioColors: Map<String, Color>,
 ) {
@@ -218,9 +220,12 @@ private fun ChartMarker(
                     .mapNotNull { (metric, label) ->
                         val sample =
                             metric?.let {
-                                simulations.getValue(simName).getMetricSample(it, Simulator.START_TIME + xValue.seconds)
+                                simulations
+                                    .getValue(simName)
+                                    .chartsState
+                                    .getMetricSample(it, Simulator.START_TIME + xValue.seconds)
                             } ?: return@mapNotNull null
-                        Value(label, scenarioColors.getValue(simName), sample.second)
+                        Value(label, scenarioColors.getValue(simName), sample.value)
                     }
             } else {
                 metricByScenario
@@ -230,9 +235,10 @@ private fun ChartMarker(
                         val sample =
                             simulations
                                 .getValue(simName)
+                                .chartsState
                                 .getMetricSample(selectedMetric, Simulator.START_TIME + xValue.seconds)
                                 ?: return@mapNotNull null
-                        Value(simName, scenarioColors.getValue(simName), sample.second)
+                        Value(simName, scenarioColors.getValue(simName), sample.value)
                     }
                     .sortedDescending()
             }

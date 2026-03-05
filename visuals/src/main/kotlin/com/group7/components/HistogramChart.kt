@@ -31,6 +31,7 @@ import com.dynatrace.dynahist.Histogram
 import com.group7.Dimensions
 import com.group7.generateDistinctColors
 import com.group7.metrics.MetricGroup
+import com.group7.state.SimulationState
 import com.patrykandpatrick.vico.compose.cartesian.*
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
@@ -120,7 +121,7 @@ internal fun computeNiceMaxAndStep(maxValue: Int): Pair<Int, Int> {
 @Composable
 fun HistogramChart(
     metricByScenario: ImmutableMap<String, MetricGroup>,
-    simulations: Map<String, MetricsPanelState>,
+    simulations: Map<String, SimulationState>,
     numBins: Int? = null,
 ) {
     val scenarioColors =
@@ -137,12 +138,12 @@ fun HistogramChart(
 
     var histogramData by remember { mutableStateOf<HistogramData?>(null) }
 
-    LaunchedEffect(metricByScenario, numBins, simulations.values.map { it.latestTimeSeen }) {
+    LaunchedEffect(metricByScenario, numBins, simulations.values.map { it.histogramsState.latestTimeSeen }) {
         val histogramsByScenario =
             metricByScenario
                 .mapNotNull { (simName, metricGroup) ->
                     val histogram =
-                        metricGroup.raw?.let { simulations.getValue(simName).getHistogram(it) }
+                        metricGroup.raw?.let { simulations.getValue(simName).histogramsState.getHistogram(it) }
                             ?: return@mapNotNull null
                     simName to histogram
                 }

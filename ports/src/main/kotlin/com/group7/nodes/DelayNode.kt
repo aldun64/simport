@@ -45,7 +45,7 @@ class DelayNode<T>(
 
     override fun properties() = listOf(delayProvider.displayProperty)
 
-    override fun createProgressBar(
+    override fun onCreateProgressBar(
         callback:
             context(Simulator)
             (label: String, delay: Duration) -> Unit

@@ -60,7 +60,7 @@ class ArrivalNode<OutputT>(
 
     override fun properties() = listOf(generator.displayProperty)
 
-    override fun createProgressBar(
+    override fun onCreateProgressBar(
         callback:
             context(Simulator)
             (label: String, delay: Duration) -> Unit

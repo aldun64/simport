@@ -30,7 +30,7 @@ data class ProgressBar(val label: String, val startTime: Instant, val endTime: I
 }
 
 interface DisplayProgressBars {
-    fun createProgressBar(
+    fun onCreateProgressBar(
         callback:
             context(Simulator)
             (label: String, delay: Duration) -> Unit
