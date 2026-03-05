@@ -13,7 +13,7 @@ class SimulationState(val scenario: Scenario, iconProvider: IconProvider = ByTyp
 
     private val metricsTracker = MetricsTracker(scenario)
     val chartsState = ChartsState(metricsTracker)
-    val histogramsState = HistogramsState(metricsTracker)
+    val histogramsState = HistogramsState(metricsTracker, ::isBatching)
     val portDisplayState = PortDisplayState(scenario, iconProvider)
     val progressBarsState = ProgressBarsState(scenario)
 
@@ -40,5 +40,6 @@ class SimulationState(val scenario: Scenario, iconProvider: IconProvider = ByTyp
         chartsState.update(lastUpdateTime, true)
         portDisplayState.refresh()
         progressBarsState.update(lastUpdateTime)
+        histogramsState.update()
     }
 }
