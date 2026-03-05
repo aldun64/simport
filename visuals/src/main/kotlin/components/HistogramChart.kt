@@ -11,7 +11,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -20,7 +19,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
@@ -30,18 +28,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.dynatrace.dynahist.Histogram
 import com.group7.metrics.MetricGroup
-import com.patrykandpatrick.vico.compose.cartesian.*
-import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
-import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
-import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisLabelComponent
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
-import com.patrykandpatrick.vico.compose.cartesian.data.columnSeries
-import com.patrykandpatrick.vico.compose.cartesian.layer.ColumnCartesianLayer
-import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
-import com.patrykandpatrick.vico.compose.common.Fill
-import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
 import generateDistinctColors
 import kotlin.math.*
 import kotlinx.collections.immutable.ImmutableMap
@@ -219,141 +205,9 @@ fun HistogramChart(
                 ChartLegend(items = legendItems)
             }
 
-            if (metricByScenario.size == 1) {
-                SingleHistogramVico(data, scenarioColors, metricByScenario, showDensity)
-            } else {
-                MultiHistogramCanvas(data, scenarioColors, metricByScenario, showDensity)
-            }
+            HistogramCanvas(data, scenarioColors, metricByScenario, showDensity)
         } else {
             Text("No data to display")
-        }
-    }
-}
-
-/** Single-scenario histogram rendered with Vico ColumnCartesianLayer. */
-@Composable
-private fun SingleHistogramVico(
-    data: HistogramData,
-    scenarioColors: Map<String, Color>,
-    metricByScenario: ImmutableMap<String, MetricGroup>,
-    showDensity: Boolean,
-) {
-    val (simName, _) = metricByScenario.entries.single()
-    val color = scenarioColors.getValue(simName)
-    val modelProducer = remember { CartesianChartModelProducer() }
-
-    val columnProvider =
-        ColumnCartesianLayer.ColumnProvider.series(
-            rememberLineComponent(
-                fill = Fill(color),
-                strokeFill = Fill.Black,
-                strokeThickness = Dimensions.borderWidthThin,
-            )
-        )
-
-    val displayValues = remember(data, showDensity) { computeDisplayValues(data, showDensity) }
-
-    LaunchedEffect(data, showDensity) {
-        val values = displayValues[simName] ?: return@LaunchedEffect
-        modelProducer.runTransaction {
-            columnSeries { series(x = values.indices.map { it.toDouble() + 0.5 }, y = values.map { it as Number }) }
-        }
-    }
-
-    // Looks up the actual bin boundary — in log mode, shows log10 of the value.
-    val boundaryFormatter =
-        remember(data) {
-            CartesianValueFormatter { _, value, _ ->
-                val index = value.roundToInt()
-                val boundary =
-                    when {
-                        index < 0 -> data.bins.first().lowerBound
-                        index < data.bins.size -> data.bins[index].lowerBound
-                        else -> data.bins.last().upperBound
-                    }
-                data.formatBoundary(boundary)
-            }
-        }
-
-    val yAxisFormatter =
-        remember(showDensity) {
-            CartesianValueFormatter { _, value, _ ->
-                if (showDensity) formatDensityValue(value) else "%.0f".format(value)
-            }
-        }
-
-    // Vico's internal state uses rememberSaveable for animation/zoom tracking.
-    // When the histogram data changes, Vico's remembered type can change and cause
-    // ClassCastExceptions when restoring stale state. Setting the registry to null
-    // prevents rememberSaveable from persisting anything inside this chart.
-    CompositionLocalProvider(LocalSaveableStateRegistry provides null) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(bottom = 16.dp)) {
-            val markerRecorder = remember { MarkerRecorder() }
-            val layerBoundsCapture = remember { LayerBoundsCapture() }
-
-            CartesianChartHost(
-                chart =
-                    rememberCartesianChart(
-                        rememberColumnCartesianLayer(
-                            columnProvider = columnProvider,
-                            columnCollectionSpacing = 0.dp,
-                            rangeProvider =
-                                remember(data) {
-                                    CartesianLayerRangeProvider.fixed(minX = 0.0, maxX = data.bins.size.toDouble())
-                                },
-                        ),
-                        startAxis =
-                            VerticalAxis.rememberStart(
-                                label =
-                                    rememberAxisLabelComponent(
-                                        style = TextStyle(color = MaterialTheme.colorScheme.onSurface)
-                                    ),
-                                valueFormatter = yAxisFormatter,
-                            ),
-                        bottomAxis =
-                            HorizontalAxis.rememberBottom(
-                                label =
-                                    rememberAxisLabelComponent(
-                                        style = TextStyle(color = MaterialTheme.colorScheme.onSurface)
-                                    ),
-                                valueFormatter = boundaryFormatter,
-                                itemPlacer = remember { HorizontalAxis.ItemPlacer.aligned() },
-                            ),
-                        markerController = markerRecorder,
-                        marker = NoOpMarker,
-                        decorations = listOf(layerBoundsCapture),
-                    ),
-                modelProducer = modelProducer,
-                modifier = Modifier.matchParentSize().graphicsLayer(),
-                zoomState =
-                    rememberVicoZoomState(
-                        initialZoom = Zoom.Content,
-                        minZoom = Zoom.Content,
-                        maxZoom = Zoom.Content,
-                        zoomEnabled = false,
-                    ),
-                scrollState = rememberVicoScrollState(scrollEnabled = false),
-            )
-
-            markerRecorder.marker
-                ?.takeIf { it.canvasY.toInt() in 0..constraints.maxHeight }
-                ?.let { (x, _, canvasY) ->
-                    val binIndex = (x - 0.5).toInt()
-                    if (binIndex in data.bins.indices) {
-                        val binCenterX = layerBoundsCapture.dataToPixelX(binIndex + 0.5f)
-                        GuideLine(binCenterX, layerBoundsCapture.layerBounds, Modifier.matchParentSize())
-                        DisplayNear(anchorX = binCenterX.toInt(), anchorY = canvasY.toInt()) {
-                            HistogramTooltip(
-                                data.bins[binIndex],
-                                data.frequenciesByScenario,
-                                binIndex,
-                                scenarioColors,
-                                metricByScenario.keys,
-                                densityValues = if (showDensity) displayValues else null,
-                            )
-                        }
-                    }
-                }
         }
     }
 }
@@ -504,14 +358,16 @@ private fun DrawScope.drawHistogramXAxis(
     }
 }
 
-/** Multi-scenario histogram rendered with custom Canvas (per-bin draw ordering). */
 @Composable
-private fun MultiHistogramCanvas(
+private fun HistogramCanvas(
     data: HistogramData,
     scenarioColors: Map<String, Color>,
     metricByScenario: ImmutableMap<String, MetricGroup>,
     showDensity: Boolean,
 ) {
+    val metricName = metricByScenario.values.first().name
+    val xAxisTitle = if (data.logScale) "log\u2081\u2080( $metricName )" else metricName
+
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val axisColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -593,6 +449,11 @@ private fun MultiHistogramCanvas(
             drawHistogramBars(geo, data, displayValues, metricByScenario.keys, scenarioColors, niceMax)
             drawHistogramYAxis(geo, niceMax, tickStep, showDensity, axisColor, textMeasurer, labelStyle)
             drawHistogramXAxis(geo, data, axisColor, textMeasurer, labelStyle)
+
+            // X-axis title centred below the axis labels
+            val titleResult = textMeasurer.measure(xAxisTitle, labelStyle)
+            val titleX = geo.chartLeft + (geo.chartWidth - titleResult.size.width) / 2f
+            drawText(titleResult, topLeft = Offset(titleX, size.height - titleResult.size.height))
 
             if (hoverBinIndex in data.bins.indices) {
                 val snapX = geo.chartLeft + (hoverBinIndex + 0.5f) * geo.binPixelWidth
