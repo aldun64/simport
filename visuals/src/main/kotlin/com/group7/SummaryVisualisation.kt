@@ -55,6 +55,11 @@ fun SummaryVisualisation(simulations: ImmutableMap<String, SimulationState>) {
             result as Map<String, Map<String?, Map<String, MetricGroup>>>
         }
 
+    if (metricIndex.isEmpty()) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No metrics being tracked") }
+        return
+    }
+
     var selectedMetric by remember(metricIndex) { mutableStateOf(metricIndex.keys.first()) }
     var selectedNodeLabel by
         remember(metricIndex, selectedMetric) { mutableStateOf(metricIndex.getValue(selectedMetric).keys.first()) }
