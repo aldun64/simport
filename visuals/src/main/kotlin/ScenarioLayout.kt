@@ -114,7 +114,7 @@ class ScenarioLayout(scenario: Scenario, iconProvider: IconProvider?) {
 
     val nodeMetrics =
         simulationNodeGroupToElkNode.entries.associate { (node, elkNode) ->
-            elkNode to mutableStateOf(node.reportMetrics())
+            elkNode to mutableStateOf(node.reportOccupants())
         }
     val edgeStatuses =
         simulationEdgeToElkEdge.entries.associate { (channel, edge) -> edge to mutableStateOf(channel.openStatus()) }
@@ -145,7 +145,7 @@ class ScenarioLayout(scenario: Scenario, iconProvider: IconProvider?) {
 
     fun refresh() {
         simulationNodeGroupToElkNode.forEach { (node, elkNode) ->
-            nodeMetrics.getValue(elkNode).value = node.reportMetrics()
+            nodeMetrics.getValue(elkNode).value = node.reportOccupants()
         }
         simulationEdgeToElkEdge.forEach { (channel, elkEdge) ->
             edgeStatuses.getValue(elkEdge).value = channel.openStatus()

@@ -4,8 +4,8 @@ import DefaultColorPalette
 import Dimensions
 import EdgeStatus
 import IconProvider
-import Metrics
 import NodeIcon
+import Occupants
 import ScenarioLayout
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -316,7 +316,7 @@ fun Modifier.exclusiveHover(node: ElkNode, hoveredNode: MutableState<ElkNode?>):
 @Composable
 fun ElkNodes(
     node: ElkNode,
-    nodeMetrics: Map<ElkNode, State<Metrics>>,
+    nodeOccupants: Map<ElkNode, State<Occupants>>,
     edgeCounts: Map<ElkEdge, MutableState<Int>>,
     onClickNode: (ElkNode) -> Unit,
     hoveredNode: MutableState<ElkNode?>,
@@ -347,7 +347,7 @@ fun ElkNodes(
         ) {
             if (!node.isRoot) {
                 val metricsString =
-                    nodeMetrics.getValue(node).value.toString().let { if (it.isEmpty()) it else "\n$it" }
+                    nodeOccupants.getValue(node).value.toString().let { if (it.isEmpty()) it else "\n$it" }
                 if (node.children.isNotEmpty()) {
                     Box(
                         modifier = Modifier.fillMaxSize().background(Color.Transparent),
@@ -417,7 +417,7 @@ fun ElkNodes(
         node.children.forEach {
             ElkNodes(
                 it,
-                nodeMetrics,
+                nodeOccupants,
                 edgeCounts,
                 onClickNode,
                 hoveredNode,
