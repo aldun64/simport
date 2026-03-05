@@ -384,12 +384,16 @@ private fun HistogramCanvas(
             textMeasurer.measure(label, labelStyle).size.width.toFloat()
         }
     val leftPaddingPx = yLabelWidth + with(density) { 8.dp.toPx() }
-    val lineHeight = with(density) { labelStyle.lineHeight.toPx() }
-    // tick + gap + 2 text lines (x-axis labels + x-axis title) + gap between them
-    val bottomPaddingPx = with(density) {
-        Dimensions.axisTickLength.toPx() + Dimensions.axisLabelGap.toPx() +
-            2 * lineHeight + Dimensions.spacingXs.toPx()
-    }
+    // Measure actual rendered text to get line height (labelStyle.lineHeight may be Unspecified)
+    val textLineHeight = textMeasurer.measure(xAxisTitle, labelStyle).size.height.toFloat()
+    // tick + gap + 2 text lines (x-axis boundary labels + x-axis title) + gap between them
+    val bottomPaddingPx =
+        with(density) {
+            Dimensions.axisTickLength.toPx() +
+                Dimensions.axisLabelGap.toPx() +
+                2 * textLineHeight +
+                Dimensions.spacingXs.toPx()
+        }
     val rightLabelWidth =
         remember(data, textMeasurer, labelStyle) {
             val label = data.formatBoundary(data.bins.last().upperBound)
