@@ -64,11 +64,11 @@ ktfmt {
 
 dokka {
     dokkaSourceSets.configureEach {
-        skipDeprecated.set(true) // Skips deprecated API
-        reportUndocumented.set(true) // Reports if any public API are undocumented
+        skipDeprecated = true // Skips deprecated API
+        reportUndocumented = true // Reports if any public API are undocumented
 
-        jdkVersion.set(21)
-        moduleName.set(project.name)
+        jdkVersion = 21
+        moduleName = project.name
     }
 }
 
