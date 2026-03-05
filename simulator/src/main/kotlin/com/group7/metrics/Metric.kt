@@ -3,9 +3,12 @@ package com.group7.metrics
 import kotlin.time.DurationUnit
 import kotlin.time.Instant
 
-sealed interface Metric
+sealed class Metric {
+    var sampleCount = 0L
+        protected set
+}
 
-abstract class ContinuousMetric : Metric {
+abstract class ContinuousMetric : Metric() {
     private var lastTime: Instant? = null
     private var lastValue = Double.NaN
 
@@ -14,6 +17,7 @@ abstract class ContinuousMetric : Metric {
     fun report(currentTime: Instant): Double {
         val lastTime = lastTime
         if (lastTime == null) {
+            sampleCount++
             this.lastTime = currentTime
             // Special case for things that happen immediately
             lastValue = reportImpl(currentTime, currentTime)
@@ -25,13 +29,14 @@ abstract class ContinuousMetric : Metric {
         }
         require(currentTime > lastTime) { "Cannot rewind time from $lastTime to $currentTime" }
 
+        sampleCount++
         lastValue = reportImpl(lastTime, currentTime)
         this.lastTime = currentTime
         return lastValue
     }
 }
 
-abstract class InstantaneousMetric : Metric {
+abstract class InstantaneousMetric : Metric() {
     private val listeners = mutableListOf<(Instant, Double) -> Unit>()
 
     fun onFire(callback: (Instant, Double) -> Unit) {
@@ -39,13 +44,14 @@ abstract class InstantaneousMetric : Metric {
     }
 
     protected fun notify(currentTime: Instant, value: Double) {
+        sampleCount++
         for (listener in listeners) {
             listener(currentTime, value)
         }
     }
 }
 
-abstract class RateMetric(val durationUnit: DurationUnit) : Metric {
+abstract class RateMetric(val durationUnit: DurationUnit) : Metric() {
     private val listeners = mutableListOf<(Instant) -> Unit>()
 
     fun onFire(callback: (Instant) -> Unit) {
@@ -53,6 +59,7 @@ abstract class RateMetric(val durationUnit: DurationUnit) : Metric {
     }
 
     protected fun notify(currentTime: Instant) {
+        sampleCount++
         for (listener in listeners) {
             listener(currentTime)
         }

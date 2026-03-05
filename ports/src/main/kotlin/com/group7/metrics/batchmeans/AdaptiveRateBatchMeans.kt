@@ -1,4 +1,4 @@
-package com.group7.metrics
+package com.group7.metrics.batchmeans
 
 import com.group7.Simulator
 import kotlin.time.Duration
@@ -9,14 +9,11 @@ import kotlin.time.Instant
 class AdaptiveRateBatchMeans(
     private val durationUnit: DurationUnit,
     initialBatchInterval: Duration = 1.milliseconds,
-    override val targetBatches: Int = 32,
-) : BatchMeans {
+    targetBatches: Int = 32,
+) : AdaptiveBatchMeans(targetBatches) {
     private var batchInterval = initialBatchInterval
 
-    private val batchMeans = ArrayList<Double>(targetBatches * 2)
-
     private var currentBatchCount = 0L
-    private var totalCount = 0L
     private var currentBatchStart = Simulator.START_TIME
 
     private var lastUpdateTime = Simulator.START_TIME
@@ -45,46 +42,15 @@ class AdaptiveRateBatchMeans(
         }
 
         currentBatchCount++
-        totalCount++
     }
 
     private fun closeBatch() {
         val rate = currentBatchCount / batchInterval.toDouble(durationUnit)
-        batchMeans.add(rate)
-
         currentBatchCount = 0
         currentBatchStart += batchInterval
 
-        if (batchMeans.size >= 2 * targetBatches) {
-            collapseBatches()
+        if (addBatchAndCollapse(rate)) {
+            batchInterval *= 2
         }
-    }
-
-    private fun collapseBatches() {
-        val newCount = batchMeans.size / 2
-        for (i in 0..<newCount) {
-            val b1 = batchMeans[2 * i]
-            val b2 = batchMeans[2 * i + 1]
-            batchMeans[i] = (b1 + b2) / 2
-        }
-
-        // Remove the tail end of the list
-        batchMeans.subList(newCount, batchMeans.size).clear()
-
-        // Double the interval size for future batches
-        batchInterval *= 2
-    }
-
-    override fun mean(): Double = batchMeans.average()
-
-    override fun batchCount(): Int = batchMeans.size
-
-    override fun sampleCount(): Long = totalCount
-
-    override fun batchVariance(): Double {
-        val b = batchMeans.size
-        require(b >= 2)
-        val mean = batchMeans.average()
-        return batchMeans.sumOf { (it - mean) * (it - mean) } / (b - 1)
     }
 }

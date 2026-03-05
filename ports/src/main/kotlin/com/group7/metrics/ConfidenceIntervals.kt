@@ -1,13 +1,15 @@
 package com.group7.metrics
 
+import com.group7.metrics.batchmeans.AdaptiveBatchMeans
 import com.group7.utils.studentT
 import kotlin.math.sqrt
 import kotlin.time.Instant
 
 abstract class ConfidenceIntervals(
+    private val raw: Metric,
     private val alpha: Double,
     protected val steadyStateDetector: SteadyStateDetector,
-    protected val batchMeans: BatchMeans,
+    protected val batchMeans: AdaptiveBatchMeans,
 ) {
     private var lastTime = Instant.DISTANT_PAST
     private var lastIntervals: Intervals? = null
@@ -44,7 +46,7 @@ abstract class ConfidenceIntervals(
 
     fun batchVariance() = batchMeans.batchVariance()
 
-    fun moments() = Moments(mean, lower, upper, variance, sampleCount = { batchMeans.sampleCount() })
+    fun moments() = Moments(mean, lower, upper, variance, sampleCount = raw::sampleCount)
 
     private fun reportIntervals(currentTime: Instant): Intervals? {
         if (lastTime == currentTime) {
