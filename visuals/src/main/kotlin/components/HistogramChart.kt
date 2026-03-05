@@ -384,7 +384,12 @@ private fun HistogramCanvas(
             textMeasurer.measure(label, labelStyle).size.width.toFloat()
         }
     val leftPaddingPx = yLabelWidth + with(density) { 8.dp.toPx() }
-    val bottomPaddingPx = with(density) { 32.dp.toPx() }
+    val lineHeight = with(density) { labelStyle.lineHeight.toPx() }
+    // tick + gap + 2 text lines (x-axis labels + x-axis title) + gap between them
+    val bottomPaddingPx = with(density) {
+        Dimensions.axisTickLength.toPx() + Dimensions.axisLabelGap.toPx() +
+            2 * lineHeight + Dimensions.spacingXs.toPx()
+    }
     val rightLabelWidth =
         remember(data, textMeasurer, labelStyle) {
             val label = data.formatBoundary(data.bins.last().upperBound)
@@ -397,7 +402,7 @@ private fun HistogramCanvas(
     var hoverBinIndex by remember { mutableStateOf(-1) }
     var hoverOffset by remember { mutableStateOf(Offset.Zero) }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(bottom = Dimensions.spacingMd)) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         // DisplayNear is a composable, so binCenterX must be computed during composition.
         // size.width (Canvas draw scope) is only available during the draw phase (too late).
         // BoxWithConstraints exposes constraints.maxWidth during composition; since the Canvas
