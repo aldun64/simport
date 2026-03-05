@@ -22,6 +22,11 @@ abstract class ConfidenceIntervals(
 ) {
     private var lastTime = Instant.DISTANT_PAST
     private var lastIntervals: Intervals? = null
+    private var hasChanged = true
+
+    init {
+        batchMeans.onCloseBatch { hasChanged = true }
+    }
 
     val mean =
         object : ContinuousMetric() {
@@ -71,6 +76,11 @@ abstract class ConfidenceIntervals(
         }
 
         update(currentTime)
+
+        if (!hasChanged) {
+            return lastIntervals
+        }
+        hasChanged = false
 
         val b = batchCount()
         if (b < batchMeans.targetBatches) {

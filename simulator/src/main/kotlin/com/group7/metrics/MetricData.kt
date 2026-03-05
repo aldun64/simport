@@ -43,7 +43,7 @@ private class DownsampledMetricData(private val isContinuous: Boolean) : MetricD
         }
 
         val chunkDuration = durationMillis.toDouble() / DESIRED_SAMPLES
-        
+
         val chunkMembers = Array(DESIRED_SAMPLES) { mutableListOf<Double>() }
 
         for (item in values) {
@@ -72,7 +72,7 @@ private class DownsampledMetricData(private val isContinuous: Boolean) : MetricD
                 newValues.add(MetricValue(startTime + avgElapsed.milliseconds, newValue))
             }
         }
-        
+
         values = newValues.toPersistentList()
     }
 
