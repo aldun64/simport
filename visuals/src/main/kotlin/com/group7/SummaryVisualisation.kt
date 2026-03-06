@@ -156,8 +156,8 @@ fun SummaryVisualisation(simulations: ImmutableMap<String, SimulationState>) {
         remember(metricIndex, selectedMetric) { mutableStateOf(metricIndex.getValue(selectedMetric).keys.first()) }
     val groups = metricIndex.getValue(selectedMetric).getValue(selectedNodeLabel)
     val validScenarios = groups.keys.toPersistentSet()
-    // Persist user's selection across metric/node changes; effectiveScenarios intersects with what's valid.
-    var selectedScenarios by remember { mutableStateOf(validScenarios) }
+    // Reset selection when valid scenarios change (e.g. switching simulator).
+    var selectedScenarios by remember(validScenarios) { mutableStateOf(validScenarios) }
     val effectiveScenarios =
         remember(selectedScenarios, validScenarios) { (selectedScenarios intersect validScenarios).toPersistentSet() }
     val hasRaw = groups.values.any { it.raw != null }
