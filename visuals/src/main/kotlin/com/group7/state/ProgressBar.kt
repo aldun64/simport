@@ -2,6 +2,7 @@ package com.group7.state
 
 import kotlin.time.Instant
 
+/** A timed progress indicator for a delay-queue event, displayed beneath its node in the graph viewer. */
 data class ProgressBar(val label: String, val startTime: Instant, val endTime: Instant) {
     fun duration() = endTime - startTime
 
