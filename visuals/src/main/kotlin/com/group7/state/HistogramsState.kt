@@ -3,15 +3,15 @@ package com.group7.state
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import com.dynatrace.dynahist.Histogram
 import com.dynatrace.dynahist.layout.LogQuadraticLayout
 import com.group7.metrics.InstantaneousMetric
 import com.group7.metrics.Metric
 import com.group7.metrics.MetricsTracker
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Instant
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.trySendBlocking
-import kotlinx.coroutines.flow.receiveAsFlow
 
 class HistogramsState(metricsTracker: MetricsTracker) {
     var latestTimeSeen by mutableStateOf(Instant.DISTANT_PAST)
@@ -23,7 +23,8 @@ class HistogramsState(metricsTracker: MetricsTracker) {
             Histogram.createDynamic(LogQuadraticLayout.create(1e-5, 1e-2, -1e15, 1e15))
         }
 
-    private val updateActions = Channel<() -> Unit>(Channel.UNLIMITED)
+    private val updateActions = ConcurrentLinkedQueue<() -> Unit>()
+    private var numUpdates = AtomicInteger(0)
 
     init {
         metricsTracker.allMetrics.filterIsInstance<InstantaneousMetric>().forEach { metric ->
@@ -31,7 +32,8 @@ class HistogramsState(metricsTracker: MetricsTracker) {
                 val histogram = histograms.getValue(metric)
                 // Histograms are not thread-safe, so we enqueue updates which will later be performed on the UI
                 // thread
-                updateActions.trySendBlocking { histogram.addValue(value) }
+                updateActions.add { histogram.addValue(value) }
+                numUpdates.incrementAndGet()
             }
         }
     }
@@ -40,18 +42,22 @@ class HistogramsState(metricsTracker: MetricsTracker) {
     fun getHistogram(metric: Metric) = histograms[metric]
 
     suspend fun updateLive() {
-        updateActions.receiveAsFlow().collect { it() }
+        while (true) {
+            // Wait for next frame
+            withFrameNanos { flushUpdates() }
+        }
     }
 
-    fun flushUpdates(currentTime: Instant) {
-        while (true) {
-            val action = updateActions.tryReceive().getOrNull() ?: break
+    fun update(currentTime: Instant) {
+        flushUpdates()
+        latestTimeSeen = currentTime
+    }
+
+    private fun flushUpdates() {
+        val numUpdates = numUpdates.getAndSet(0)
+        repeat(numUpdates) {
+            val action = updateActions.remove()
             action()
         }
-        latestTimeSeen = currentTime
-    }
-
-    fun updateTime(currentTime: Instant) {
-        latestTimeSeen = currentTime
     }
 }

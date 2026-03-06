@@ -28,7 +28,7 @@ class SimulationState(val scenario: Scenario, iconProvider: IconProvider = IconP
             chartsState.update(currentTime, false)
             portDisplayState.refresh()
             progressBarsState.update(currentTime)
-            histogramsState.updateTime(currentTime)
+            histogramsState.update(currentTime)
         }
     }
 
@@ -41,7 +41,7 @@ class SimulationState(val scenario: Scenario, iconProvider: IconProvider = IconP
         chartsState.update(lastUpdateTime, true)
         portDisplayState.refresh()
         progressBarsState.update(lastUpdateTime)
-        histogramsState.flushUpdates(lastUpdateTime)
+        histogramsState.update(lastUpdateTime)
     }
 
     suspend fun updateLive() {
