@@ -25,8 +25,8 @@ import java.net.URI
 import javax.swing.JOptionPane
 
 /**
- * Displays the filtered stack trace showing where a node was defined in user code.
- * Each frame is clickable and opens the source file in IntelliJ via the IDE Remote Control plugin.
+ * Displays the filtered stack trace showing where a node was defined in user code. Each frame is clickable and opens
+ * the source file in IntelliJ via the IDE Remote Control plugin.
  */
 @Composable
 fun NodeStackTrace(node: NodeGroup, modifier: Modifier = Modifier) {

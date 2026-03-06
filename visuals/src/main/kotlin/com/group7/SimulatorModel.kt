@@ -107,6 +107,7 @@ class SimulatorModel(private val simulator: Simulator) {
         val duration = stepDuration ?: return
         isStepping = true
         runJob?.cancelAndJoin()
+        stepJob?.cancelAndJoin()
         lastTimeBeforeStepping = simulator.currentTime
         // this leads to an exception in run
         updateBaseTime()

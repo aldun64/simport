@@ -205,11 +205,7 @@ private fun exportCsvFile(csvContent: String, suggestedFileName: String) {
 /** An [IconButton] wrapped in a [TooltipBox] that shows [tooltip] text above the button on hover. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TooltipIconButton(
-    tooltip: String,
-    onClick: () -> Unit,
-    icon: @Composable () -> Unit,
-) {
+private fun TooltipIconButton(tooltip: String, onClick: () -> Unit, icon: @Composable () -> Unit) {
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
         tooltip = { PlainTooltip { Text(tooltip) } },
@@ -221,11 +217,7 @@ private fun TooltipIconButton(
 
 /** Section title row with copy-to-clipboard and export-to-CSV action buttons. */
 @Composable
-private fun SectionHeader(
-    section: TableSection,
-    onCopy: () -> Unit,
-    onExport: () -> Unit,
-) {
+private fun SectionHeader(section: TableSection, onCopy: () -> Unit, onExport: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -262,9 +254,7 @@ private fun ResultsToolbar(
     onExportAll: () -> Unit,
 ) {
     Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .padding(horizontal = Dimensions.spacingLg, vertical = Dimensions.spacingSm),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Dimensions.spacingLg, vertical = Dimensions.spacingSm),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -317,11 +307,7 @@ private fun ResultsToolbar(
                             onSelectionChange = onSelectedNodesChange,
                         )
                     FilterDropdown.NODE_SWITCH ->
-                        LabeledSwitch(
-                            "Split by node",
-                            checked = splitByNode,
-                            onCheckedChange = onSplitByNodeChange,
-                        )
+                        LabeledSwitch("Split by node", checked = splitByNode, onCheckedChange = onSplitByNodeChange)
                 }
             }
         }
@@ -337,9 +323,8 @@ private fun ResultsToolbar(
 /**
  * Full-page results table with optional toolbar for multi-simulation filtering and grouping.
  *
- * When [showToolbar] is true (multi-simulation), shows group-by dropdown, filter dropdowns, and a
- * global "Export All" button. When false (single-simulation), shows only section titles with
- * per-section copy/export buttons.
+ * When [showToolbar] is true (multi-simulation), shows group-by dropdown, filter dropdowns, and a global "Export All"
+ * button. When false (single-simulation), shows only section titles with per-section copy/export buttons.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -406,10 +391,7 @@ fun ResultsTablePage(simulations: ImmutableMap<String, SimulationState>, showToo
                                 copyToClipboard(sectionToCsv(section))
                                 scope.launch {
                                     snackbarHostState.currentSnackbarData?.dismiss()
-                                    snackbarHostState.showSnackbar(
-                                        "Copied to clipboard",
-                                        withDismissAction = true,
-                                    )
+                                    snackbarHostState.showSnackbar("Copied to clipboard", withDismissAction = true)
                                 }
                             },
                             onExport = { exportCsvFile(sectionToCsv(section), "${section.title}.csv") },
