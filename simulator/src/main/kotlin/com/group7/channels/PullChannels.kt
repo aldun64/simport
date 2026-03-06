@@ -91,15 +91,11 @@ fun <T> OutputChannel<T, *>.isPull(): Boolean {
     return this is PullOutputChannelImpl
 }
 
-/**
- * Marks this pull output channel as ready to receive requests.
- */
+/** Marks this pull output channel as ready to receive requests. */
 context(_: Simulator)
 fun PullOutputChannel<*>.markReady() = asImpl().markReady()
 
-/**
- * Marks this pull output channel as no longer ready to receive requests.
- */
+/** Marks this pull output channel as no longer ready to receive requests. */
 context(_: Simulator)
 fun PullOutputChannel<*>.markNotReady() = asImpl().markNotReady()
 
@@ -151,14 +147,10 @@ fun <T> newConnectablePullInputChannel(): ConnectablePullInputChannel<T> = PullI
  */
 fun <T> newConnectablePullOutputChannel(): ConnectablePullOutputChannel<T> = PullOutputChannelImpl()
 
-/**
- * A pull input channel that can be manually connected to an output channel.
- */
+/** A pull input channel that can be manually connected to an output channel. */
 sealed interface ConnectablePullInputChannel<T> : PullInputChannel<T>, ConnectableInputChannel<T, ChannelType.Pull>
 
-/**
- * A pull output channel that can be manually connected to an input channel.
- */
+/** A pull output channel that can be manually connected to an input channel. */
 sealed interface ConnectablePullOutputChannel<T> : PullOutputChannel<T>, ConnectableOutputChannel<T, ChannelType.Pull>
 
 /**
@@ -177,9 +169,7 @@ internal class PullInputChannelImpl<T> : ConnectablePullInputChannel<T> {
     override var upstream: PullOutputChannelImpl<out T> by Delegates.setOnce()
     override var downstreamNode: Node by Delegates.setOnce()
 
-    /**
-     * Whether this input channel is ready to receive data.
-     */
+    /** Whether this input channel is ready to receive data. */
     internal var isReady = false
         private set
 
@@ -255,9 +245,7 @@ internal class PullOutputChannelImpl<T> : ConnectablePullOutputChannel<T> {
     override var upstreamNode: Node by Delegates.setOnce()
     override var transmissionCount = 0
 
-    /**
-     * The callback that generates data when this output channel is pulled.
-     */
+    /** The callback that generates data when this output channel is pulled. */
     var callback:
         context(Simulator)
         () -> T by

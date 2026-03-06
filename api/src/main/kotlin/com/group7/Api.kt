@@ -8,8 +8,8 @@ import kotlinx.collections.immutable.toImmutableMap
 /**
  * Runs a single simulation for a specified duration and displays the results.
  *
- * The simulation is executed until the specified duration of simulation time has elapsed,
- * then the final state is displayed with a static visualization.
+ * The simulation is executed until the specified duration of simulation time has elapsed, then the final state is
+ * displayed with a static visualization.
  *
  * @param scenario the [Scenario] to simulate
  * @param duration the simulation time to run for
@@ -34,8 +34,8 @@ fun runSimulation(
 /**
  * Runs a single simulation for a specified number of events and displays the results.
  *
- * The simulation is executed until the specified number of events have been processed,
- * then the final state is displayed with a static visualization.
+ * The simulation is executed until the specified number of events have been processed, then the final state is
+ * displayed with a static visualization.
  *
  * @param scenario the [Scenario] to simulate
  * @param events the number of events to process
@@ -60,8 +60,8 @@ fun runSimulation(
 /**
  * Runs multiple simulations in parallel and displays comparative results.
  *
- * Each [Scenario] is simulated for the specified duration in parallel, then all results
- * are displayed together in a multi-simulation visualization for comparison.
+ * Each [Scenario] is simulated for the specified duration in parallel, then all results are displayed together in a
+ * multi-simulation visualization for comparison.
  *
  * @param scenarios a map of scenario names to [Scenario] objects to simulate
  * @param duration the simulation time to run each scenario for
@@ -100,8 +100,8 @@ fun runSimulations(
 /**
  * Runs a simulation in real-time and displays it with a live visualization.
  *
- * Unlike the static simulation runners, this allows the simulation to be stepped and
- * visualized interactively as it progresses.
+ * Unlike the static simulation runners, this allows the simulation to be stepped and visualized interactively as it
+ * progresses.
  *
  * @param scenario the [Scenario] to simulate
  * @param logger the [EventLog] for recording simulation events (default: no-op)

@@ -5,8 +5,8 @@ import com.group7.Scenario
 /**
  * Factory for creating global metrics across the entire simulation.
  *
- * Unlike [MetricFactory] which creates metrics for individual nodes,
- * global metric factories create metrics that span the entire [Scenario].
+ * Unlike [MetricFactory] which creates metrics for individual nodes, global metric factories create metrics that span
+ * the entire [Scenario].
  */
 fun interface GlobalMetricFactory {
     /**

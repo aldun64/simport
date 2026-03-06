@@ -16,9 +16,7 @@ interface EventLog {
      */
     fun log(time: Instant, message: () -> String)
 
-    /**
-     * Companion object holding functions for creating various [EventLog]s
-     */
+    /** Companion object holding functions for creating various [EventLog]s */
     companion object {
         /**
          * Creates an event log that discards all messages.

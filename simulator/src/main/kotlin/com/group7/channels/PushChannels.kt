@@ -1,4 +1,4 @@
- package com.group7.channels
+package com.group7.channels
 
 import com.group7.Node
 import com.group7.Simulator
@@ -30,15 +30,11 @@ fun <T> InputChannel<T, *>.isPush(): Boolean {
     return this is PushInputChannelImpl
 }
 
-/**
- * Opens this push input channel to allow data transfers.
- */
+/** Opens this push input channel to allow data transfers. */
 context(_: Simulator)
 fun PushInputChannel<*>.open() = asImpl().open()
 
-/**
- * Closes this push input channel to prevent further data transfers.
- */
+/** Closes this push input channel to prevent further data transfers. */
 context(_: Simulator)
 fun PushInputChannel<*>.close() = asImpl().close()
 
@@ -151,14 +147,10 @@ fun <T> newConnectablePushInputChannel(): ConnectablePushInputChannel<T> = PushI
  */
 fun <T> newConnectablePushOutputChannel(): ConnectablePushOutputChannel<T> = PushOutputChannelImpl()
 
-/**
- * A push input channel that can be manually connected to an output channel.
- */
+/** A push input channel that can be manually connected to an output channel. */
 sealed interface ConnectablePushInputChannel<T> : PushInputChannel<T>, ConnectableInputChannel<T, ChannelType.Push>
 
-/**
- * A push output channel that can be manually connected to an input channel.
- */
+/** A push output channel that can be manually connected to an input channel. */
 sealed interface ConnectablePushOutputChannel<T> : PushOutputChannel<T>, ConnectableOutputChannel<T, ChannelType.Push>
 
 /**
@@ -177,9 +169,7 @@ internal class PushInputChannelImpl<T> : ConnectablePushInputChannel<T> {
     override var upstream: PushOutputChannelImpl<*> by Delegates.setOnce()
     override var downstreamNode: Node by Delegates.setOnce()
 
-    /**
-     * The callback to invoke when data is received on this channel.
-     */
+    /** The callback to invoke when data is received on this channel. */
     var callback:
         context(Simulator)
         (T) -> Unit by
@@ -215,9 +205,7 @@ internal class PushOutputChannelImpl<T> : ConnectablePushOutputChannel<T> {
     override var upstreamNode: Node by Delegates.setOnce()
     override var transmissionCount = 0
 
-    /**
-     * Whether this output channel is open and able to send data.
-     */
+    /** Whether this output channel is open and able to send data. */
     internal var isOpen = true
         private set
 

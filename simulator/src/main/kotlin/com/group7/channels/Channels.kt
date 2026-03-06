@@ -2,18 +2,12 @@ package com.group7.channels
 
 import com.group7.Node
 
-/**
- * Marker type for distinguishing between push and pull channel semantics.
- */
+/** Marker type for distinguishing between push and pull channel semantics. */
 sealed interface ChannelType<SelfT : ChannelType<SelfT>> {
-    /**
-     * Marker for push channels where the sender initiates data transfer.
-     */
+    /** Marker for push channels where the sender initiates data transfer. */
     data object Push : ChannelType<Push>
 
-    /**
-     * Marker for pull channels where the receiver requests data.
-     */
+    /** Marker for pull channels where the receiver requests data. */
     data object Pull : ChannelType<Pull>
 }
 
@@ -26,14 +20,10 @@ sealed interface ChannelType<SelfT : ChannelType<SelfT>> {
  * @param ChannelT the channel type (Push or Pull)
  */
 sealed interface InputChannel<out ItemT, ChannelT : ChannelType<ChannelT>> {
-    /**
-     * The output channel connected upstream.
-     */
+    /** The output channel connected upstream. */
     val upstream: OutputChannel<*, ChannelT>
 
-    /**
-     * The [Node] that receives data through this input channel.
-     */
+    /** The [Node] that receives data through this input channel. */
     val downstreamNode: Node
 }
 
@@ -58,19 +48,13 @@ internal fun InputChannel<*, *>.setDownstreamNode(node: Node) {
  * @param ChannelT the channel type (Push or Pull)
  */
 sealed interface OutputChannel<in ItemT, ChannelT : ChannelType<ChannelT>> {
-    /**
-     * Total number of data transmissions through this channel.
-     */
+    /** Total number of data transmissions through this channel. */
     val transmissionCount: Int
 
-    /**
-     * The input channel connected downstream.
-     */
+    /** The input channel connected downstream. */
     val downstream: InputChannel<*, ChannelT>
 
-    /**
-     * The [Node] that sends data through this output channel.
-     */
+    /** The [Node] that sends data through this output channel. */
     val upstreamNode: Node
 }
 

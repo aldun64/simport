@@ -5,8 +5,8 @@ import com.group7.Scenario
 /**
  * Factory for creating metrics for individual nodes.
  *
- * Implementations create [MetricGroup] objects for specific node types.
- * Returns null if no metric should be created for a given node.
+ * Implementations create [MetricGroup] objects for specific node types. Returns null if no metric should be created for
+ * a given node.
  *
  * @param NodeT the type of nodes this factory creates metrics for
  */

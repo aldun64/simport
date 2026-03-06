@@ -8,9 +8,7 @@ import com.group7.NodeGroup
  * Different column types display different kinds of information about metrics.
  */
 sealed interface ResultColumn {
-    /**
-     * The label to display for this column.
-     */
+    /** The label to display for this column. */
     val label: String
 }
 
@@ -34,8 +32,8 @@ data class LongColumn(override val label: String, val value: () -> Long?) : Resu
 /**
  * Groups related metrics (raw metric and its statistical moments) together.
  *
- * A metric group can be associated with a specific [NodeGroup] or represent global metrics.
- * It includes the raw metric and computed moments (mean, confidence intervals, variance).
+ * A metric group can be associated with a specific [NodeGroup] or represent global metrics. It includes the raw metric
+ * and computed moments (mean, confidence intervals, variance).
  *
  * @property name the name of this metric group
  * @property associatedNode the [NodeGroup] this metric is associated with (null for global metrics)
@@ -43,9 +41,7 @@ data class LongColumn(override val label: String, val value: () -> Long?) : Resu
  * @property moments the computed statistical moments (null if only raw metric is tracked)
  */
 open class MetricGroup(val name: String, val associatedNode: NodeGroup?, val raw: Metric?, val moments: Moments?) {
-    /**
-     * All individual metrics contained in this group (raw + moments).
-     */
+    /** All individual metrics contained in this group (raw + moments). */
     val allMetrics = listOfNotNull(raw, moments?.mean, moments?.lowerCi, moments?.upperCi, moments?.variance)
 
     /**

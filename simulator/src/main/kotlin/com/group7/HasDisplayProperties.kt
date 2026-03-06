@@ -3,8 +3,8 @@ package com.group7
 /**
  * Interface for objects that can provide display properties for UI rendering.
  *
- * Nodes and other simulation objects can implement this interface to supply
- * display properties that will be shown in the user interface.
+ * Nodes and other simulation objects can implement this interface to supply display properties that will be shown in
+ * the user interface.
  */
 interface HasDisplayProperties {
     /**

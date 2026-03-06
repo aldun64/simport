@@ -5,23 +5,19 @@ import com.group7.metrics.MetricGroup
 /**
  * Represents the structure and configuration of a simulation.
  *
- * A scenario defines the source nodes that generate entities, the network of intermediate nodes
- * and channels they form, and the metrics to be collected during simulation.
+ * A scenario defines the source nodes that generate entities, the network of intermediate nodes and channels they form,
+ * and the metrics to be collected during simulation.
  *
  * @property sources the source nodes that generate entities into the network
  */
 class Scenario(val sources: List<SourceNode>) {
     private val _metrics = mutableMapOf<Pair<String, NodeGroup?>, MetricGroup>()
 
-    /**
-     * All metrics registered with this scenario.
-     */
+    /** All metrics registered with this scenario. */
     val metrics
         get() = _metrics.values
 
-    /**
-     * All node groups (both individual nodes and grouped nodes) in the scenario.
-     */
+    /** All node groups (both individual nodes and grouped nodes) in the scenario. */
     val allNodeGroups by lazy(::walk)
 
     /**
@@ -59,8 +55,7 @@ class Scenario(val sources: List<SourceNode>) {
     /**
      * Recursively traverses the node hierarchy to find all node groups.
      *
-     * Performs a BFS to find all nodes, then walks up the parent hierarchy to include
-     * all parent node groups.
+     * Performs a BFS to find all nodes, then walks up the parent hierarchy to include all parent node groups.
      *
      * @return a set of all node groups (nodes and their parents) in the scenario
      */

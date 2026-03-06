@@ -16,20 +16,16 @@ data class MetricValue(val time: Instant, val value: Double)
 /**
  * Collects and buffers metric values during simulation execution.
  *
- * The metrics tracker subscribes to all metrics in a scenario and collects their values
- * as the simulation runs. Collected data can be queried after simulation completes.
+ * The metrics tracker subscribes to all metrics in a scenario and collects their values as the simulation runs.
+ * Collected data can be queried after simulation completes.
  *
  * @property scenario the [Scenario] whose metrics are being tracked
  */
 class MetricsTracker(scenario: Scenario) : MetricReporter {
-    /**
-     * All metric groups grouped by name.
-     */
+    /** All metric groups grouped by name. */
     val metricGroups = scenario.metrics.groupBy { it.name }
 
-    /**
-     * All individual metrics from all metric groups.
-     */
+    /** All individual metrics from all metric groups. */
     val allMetrics = metricGroups.values.asSequence().flatten().flatMap { it.allMetrics }.toList()
 
     private val continuousMetrics = allMetrics.filterIsInstance<ContinuousMetric>()

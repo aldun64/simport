@@ -6,15 +6,12 @@ import kotlin.contracts.contract
 /**
  * Thread-local context manager for hierarchical node grouping.
  *
- * Allows nodes to be created within the scope of a parent node group,
- * establishing a hierarchical organization.
+ * Allows nodes to be created within the scope of a parent node group, establishing a hierarchical organization.
  */
 object GroupScope {
     private val _current = ThreadLocal.withInitial<NodeGroup?> { null }
 
-    /**
-     * The currently active node group, or null if not within a group scope.
-     */
+    /** The currently active node group, or null if not within a group scope. */
     var current: NodeGroup?
         get() = _current.get()
         set(value) {
@@ -24,8 +21,8 @@ object GroupScope {
     /**
      * Executes a block of code within the scope of a node group.
      *
-     * Any [NodeGroup] created within the block will have their parent set to the given group.
-     * The scope is automatically restored when the block completes, even if an exception occurs.
+     * Any [NodeGroup] created within the block will have their parent set to the given group. The scope is
+     * automatically restored when the block completes, even if an exception occurs.
      *
      * @param group the [NodeGroup] to make the current scope, or null to clear the scope
      * @param block the code block to execute

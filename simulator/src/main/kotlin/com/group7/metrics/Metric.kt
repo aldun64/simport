@@ -6,13 +6,11 @@ import kotlin.time.Instant
 /**
  * Base class for all metrics in the simulation.
  *
- * Metrics are used to collect and report statistics about the simulation.
- * Subclasses represent different types of metrics: continuous, instantaneous, and rate metrics.
+ * Metrics are used to collect and report statistics about the simulation. Subclasses represent different types of
+ * metrics: continuous, instantaneous, and rate metrics.
  */
 sealed class Metric {
-    /**
-     * The number of samples collected for this metric.
-     */
+    /** The number of samples collected for this metric. */
     var sampleCount = 0L
         protected set
 }
@@ -20,8 +18,8 @@ sealed class Metric {
 /**
  * A metric that is evaluated at each simulation step based on simulation time intervals.
  *
- * Continuous metrics report a value for each time step, based on the elapsed time since the last report.
- * The metric value is computed by a subclass-provided implementation.
+ * Continuous metrics report a value for each time step, based on the elapsed time since the last report. The metric
+ * value is computed by a subclass-provided implementation.
  */
 abstract class ContinuousMetric : Metric() {
     private var lastTime: Instant? = null
@@ -67,8 +65,7 @@ abstract class ContinuousMetric : Metric() {
 /**
  * A metric that fires discrete events during simulation.
  *
- * Instantaneous metrics report values only when discrete events occur,
- * such as an arrival or departure in the queue.
+ * Instantaneous metrics report values only when discrete events occur, such as an arrival or departure in the queue.
  */
 abstract class InstantaneousMetric : Metric() {
     private val listeners = mutableListOf<(Instant, Double) -> Unit>()

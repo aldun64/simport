@@ -5,8 +5,7 @@ import com.group7.metrics.MetricGroup
 /**
  * Base interface for properties that can be displayed in the user interface.
  *
- * Different display property implementations allow nodes to present various types
- * of information in the simulation UI.
+ * Different display property implementations allow nodes to present various types of information in the simulation UI.
  */
 sealed interface DisplayProperty
 

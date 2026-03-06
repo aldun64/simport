@@ -6,8 +6,8 @@ import kotlin.time.Duration
 /**
  * Base class for nodes in the simulation network.
  *
- * A node is a processing element that receives entities through input channels and sends them
- * through output channels. Nodes form the basic building blocks of a queueing network.
+ * A node is a processing element that receives entities through input channels and sends them through output channels.
+ * Nodes form the basic building blocks of a queueing network.
  *
  * @property label human-readable name for the node
  * @property incoming input channels connected to this node
@@ -31,9 +31,7 @@ abstract class Node(
     context(_: Simulator)
     open fun onStart() {}
 
-    /**
-     * Utility methods for scheduling events within a node.
-     */
+    /** Utility methods for scheduling events within a node. */
     protected companion object {
         /**
          * Schedules a callback to execute immediately (with zero delay).
@@ -63,17 +61,15 @@ abstract class Node(
 /**
  * Base class for source nodes (nodes with no incoming channels).
  *
- * Source nodes generate entities that enter the simulation network.
- * They must override [onStart] to begin generating entities.
+ * Source nodes generate entities that enter the simulation network. They must override [onStart] to begin generating
+ * entities.
  *
  * @property label human-readable name for the node
  * @property outgoing output channels for sending entities
  */
 abstract class SourceNode(label: String, outgoing: List<PushOutputChannel<*>>) : Node(label, emptyList(), outgoing) {
 
-    /**
-     * Called when the simulation starts. Must be implemented by subclasses to generate entities.
-     */
+    /** Called when the simulation starts. Must be implemented by subclasses to generate entities. */
     context(_: Simulator)
     abstract override fun onStart()
 }
