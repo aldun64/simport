@@ -52,9 +52,7 @@ class MetricTest :
             test("rejects time going backwards") {
                 val metric = TrackingContinuousMetric()
                 metric.report(timeAt(5))
-                shouldThrow<IllegalArgumentException> {
-                    metric.report(timeAt(3))
-                }
+                shouldThrow<IllegalArgumentException> { metric.report(timeAt(3)) }
             }
 
             test("increments sampleCount on each new time") {

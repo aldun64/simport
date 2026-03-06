@@ -51,11 +51,7 @@ class ConfidenceIntervalsTest :
             val metric = TestInstantaneousForCI()
             val alwaysSteady = SteadyStateDetector { true }
             // targetBatches=2 so we only need 2 batches
-            val ci = InstantaneousConfidenceIntervals(
-                metric,
-                alpha = 0.05,
-                steadyStateDetector = alwaysSteady,
-            )
+            val ci = InstantaneousConfidenceIntervals(metric, alpha = 0.05, steadyStateDetector = alwaysSteady)
 
             // With targetBatches=2 (from AdaptiveSampleBatchMeans default=32), we need 32 samples.
             // Instead, let's feed enough to fill default 32 batches.

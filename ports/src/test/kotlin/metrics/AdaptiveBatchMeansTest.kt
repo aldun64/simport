@@ -44,9 +44,7 @@ class AdaptiveBatchMeansTest :
             test("batchVariance requires at least 2 batches") {
                 val bm = AdaptiveSampleBatchMeans(targetBatches = 32)
                 bm.add(5.0)
-                shouldThrow<IllegalArgumentException> {
-                    bm.batchVariance()
-                }
+                shouldThrow<IllegalArgumentException> { bm.batchVariance() }
             }
 
             test("collapse halves batch count when reaching 2*target") {
@@ -134,11 +132,12 @@ class AdaptiveBatchMeansTest :
 
         context("AdaptiveRateBatchMeans") {
             test("single batch rate is count over interval") {
-                val bm = AdaptiveRateBatchMeans(
-                    durationUnit = kotlin.time.DurationUnit.MILLISECONDS,
-                    initialBatchInterval = 10.milliseconds,
-                    targetBatches = 32,
-                )
+                val bm =
+                    AdaptiveRateBatchMeans(
+                        durationUnit = kotlin.time.DurationUnit.MILLISECONDS,
+                        initialBatchInterval = 10.milliseconds,
+                        targetBatches = 32,
+                    )
                 val start = Simulator.START_TIME
                 // 5 events within the first 10ms batch
                 for (i in 0..<5) {
@@ -152,11 +151,12 @@ class AdaptiveBatchMeansTest :
             }
 
             test("time jump spans multiple batches") {
-                val bm = AdaptiveRateBatchMeans(
-                    durationUnit = kotlin.time.DurationUnit.MINUTES,
-                    initialBatchInterval = 1.minutes,
-                    targetBatches = 32,
-                )
+                val bm =
+                    AdaptiveRateBatchMeans(
+                        durationUnit = kotlin.time.DurationUnit.MINUTES,
+                        initialBatchInterval = 1.minutes,
+                        targetBatches = 32,
+                    )
                 val start = Simulator.START_TIME
                 bm.update(start) // 1 event
                 // Jump forward 3 minutes — should close at least 3 batches
@@ -165,11 +165,12 @@ class AdaptiveBatchMeansTest :
             }
 
             test("batch interval doubles after collapse") {
-                val bm = AdaptiveRateBatchMeans(
-                    durationUnit = kotlin.time.DurationUnit.MILLISECONDS,
-                    initialBatchInterval = 1.milliseconds,
-                    targetBatches = 2,
-                )
+                val bm =
+                    AdaptiveRateBatchMeans(
+                        durationUnit = kotlin.time.DurationUnit.MILLISECONDS,
+                        initialBatchInterval = 1.milliseconds,
+                        targetBatches = 2,
+                    )
                 val start = Simulator.START_TIME
                 // Fill 4 batches (2*targetBatches) to trigger collapse
                 // Each batch is 1ms, so jump by 4ms
@@ -183,34 +184,27 @@ class AdaptiveBatchMeansTest :
             }
 
             test("rejects time going backwards") {
-                val bm = AdaptiveRateBatchMeans(
-                    durationUnit = kotlin.time.DurationUnit.MINUTES,
-                    initialBatchInterval = 1.minutes,
-                    targetBatches = 32,
-                )
+                val bm =
+                    AdaptiveRateBatchMeans(
+                        durationUnit = kotlin.time.DurationUnit.MINUTES,
+                        initialBatchInterval = 1.minutes,
+                        targetBatches = 32,
+                    )
                 val start = Simulator.START_TIME
                 bm.update(start + 5.minutes)
-                shouldThrow<IllegalArgumentException> {
-                    bm.update(start + 3.minutes)
-                }
+                shouldThrow<IllegalArgumentException> { bm.update(start + 3.minutes) }
             }
         }
 
         context("AdaptiveTimeWeightedBatchMeans") {
             test("first update initializes without adding batch") {
-                val bm = AdaptiveTimeWeightedBatchMeans(
-                    initialBatchInterval = 1.minutes,
-                    targetBatches = 32,
-                )
+                val bm = AdaptiveTimeWeightedBatchMeans(initialBatchInterval = 1.minutes, targetBatches = 32)
                 bm.update(timeAt(0), 5.0)
                 bm.batchCount() shouldBe 0
             }
 
             test("constant value produces that value as mean") {
-                val bm = AdaptiveTimeWeightedBatchMeans(
-                    initialBatchInterval = 1.minutes,
-                    targetBatches = 32,
-                )
+                val bm = AdaptiveTimeWeightedBatchMeans(initialBatchInterval = 1.minutes, targetBatches = 32)
                 bm.update(timeAt(0), 7.0)
                 bm.update(timeAt(1), 7.0) // closes 1 batch with area=7*1=7, mean=7/1=7
                 bm.update(timeAt(2), 7.0) // closes another batch
@@ -219,10 +213,7 @@ class AdaptiveBatchMeansTest :
             }
 
             test("time-weighted area calculated correctly") {
-                val bm = AdaptiveTimeWeightedBatchMeans(
-                    initialBatchInterval = 2.minutes,
-                    targetBatches = 32,
-                )
+                val bm = AdaptiveTimeWeightedBatchMeans(initialBatchInterval = 2.minutes, targetBatches = 32)
                 // value=2 from t=0 to t=1, then value=6 from t=1 to t=2
                 bm.update(timeAt(0), 2.0)
                 bm.update(timeAt(1), 6.0)
@@ -232,10 +223,7 @@ class AdaptiveBatchMeansTest :
             }
 
             test("batch interval doubles after collapse") {
-                val bm = AdaptiveTimeWeightedBatchMeans(
-                    initialBatchInterval = 1.minutes,
-                    targetBatches = 2,
-                )
+                val bm = AdaptiveTimeWeightedBatchMeans(initialBatchInterval = 1.minutes, targetBatches = 2)
                 bm.update(timeAt(0), 5.0)
                 // 4 minutes pass → 4 batches → collapse to 2, interval doubles to 2min
                 bm.update(timeAt(4), 5.0)
@@ -247,14 +235,9 @@ class AdaptiveBatchMeansTest :
             }
 
             test("rejects time going backwards") {
-                val bm = AdaptiveTimeWeightedBatchMeans(
-                    initialBatchInterval = 1.minutes,
-                    targetBatches = 32,
-                )
+                val bm = AdaptiveTimeWeightedBatchMeans(initialBatchInterval = 1.minutes, targetBatches = 32)
                 bm.update(timeAt(5), 1.0)
-                shouldThrow<IllegalArgumentException> {
-                    bm.update(timeAt(3), 2.0)
-                }
+                shouldThrow<IllegalArgumentException> { bm.update(timeAt(3), 2.0) }
             }
         }
     })
