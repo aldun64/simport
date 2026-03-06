@@ -12,7 +12,14 @@ class MetricsTracker(scenario: Scenario, downsample: Boolean) : MetricReporter {
     private val continuousMetrics = allMetrics.filterIsInstance<ContinuousMetric>()
     private val buffer = allMetrics.associateWithTo(mutableMapOf()) { MetricData(it is ContinuousMetric, downsample) }
 
-    fun getMetricDataPoints(metric: Metric) = buffer.getValue(metric).values
+    fun getMetricDataPoints(currentTime: Instant, metric: Metric): List<MetricValue> {
+        val recorded = buffer.getValue(metric).values
+        if (metric is ContinuousMetric && recorded.isNotEmpty() && recorded.last().time != currentTime) {
+            // End the downsampled sample
+            return recorded.add(MetricValue(currentTime, recorded.last().value))
+        }
+        return recorded
+    }
 
     init {
         for (metric in allMetrics) {

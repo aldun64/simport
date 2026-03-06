@@ -20,7 +20,7 @@ class ChartsState(private val metricsTracker: MetricsTracker, private val redraw
             latestTimeSeen = currentTime
             samplesSinceRedraw = 0
             for (metric in metricsTracker.allMetrics) {
-                metricData.getValue(metric).value = metricsTracker.getMetricDataPoints(metric)
+                metricData.getValue(metric).value = metricsTracker.getMetricDataPoints(currentTime, metric)
             }
         }
     }
