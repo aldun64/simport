@@ -9,6 +9,8 @@ class Scenario(val sources: List<SourceNode>) {
 
     val allNodeGroups by lazy(::walk)
 
+    inline fun <reified T> every() = allNodeGroups.asSequence().filterIsInstance<T>()
+
     fun addMetric(metric: MetricGroup) {
         _metrics[metric.name to metric.associatedNode] = metric
     }

@@ -9,8 +9,8 @@ import androidx.compose.runtime.snapshots.SnapshotStateSet
 import com.group7.NodeGroup
 import com.group7.Scenario
 import com.group7.Simulator
-import com.group7.properties.DisplayProgressBars
-import com.group7.properties.ProgressBar
+import com.group7.properties.HasProgressBars
+import java.util.PriorityQueue
 import kotlin.time.Instant
 
 class ProgressBarsState(val scenario: Scenario) {
@@ -19,10 +19,10 @@ class ProgressBarsState(val scenario: Scenario) {
         private set
 
     /** Per-nodegroup delay queue events that are still ongoing */
-    private val bufferProgressBars: Map<NodeGroup, MutableList<ProgressBar>> =
+    private val bufferProgressBars: Map<NodeGroup, PriorityQueue<ProgressBar>> =
         scenario.allNodeGroups.associateWith { node ->
-            val progressBars = mutableListOf<ProgressBar>()
-            if (node is DisplayProgressBars) {
+            val progressBars = PriorityQueue<ProgressBar>(compareBy { it.endTime })
+            if (node is HasProgressBars) {
                 node.onCreateProgressBar { label, delay ->
                     progressBars.add(
                         ProgressBar(
@@ -31,6 +31,11 @@ class ProgressBarsState(val scenario: Scenario) {
                             contextOf<Simulator>().currentTime + delay,
                         )
                     )
+                    while (
+                        progressBars.peek() != null && progressBars.peek().endTime < contextOf<Simulator>().currentTime
+                    ) {
+                        progressBars.poll()
+                    }
                 }
             }
             progressBars

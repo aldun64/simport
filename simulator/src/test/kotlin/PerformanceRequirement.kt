@@ -1,5 +1,6 @@
 package com.group7
 
+import com.group7.metrics.MetricsTracker
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.doubles.shouldBeAtLeast
 import kotlin.time.DurationUnit
@@ -23,7 +24,7 @@ class Port1Tests :
                 val numTrucks = 100_000
 
                 val (scenario, _) = generatePort(numTrucks = numTrucks)
-                val simulator = Simulator(countingLogger, scenario)
+                val simulator = Simulator(countingLogger, scenario, MetricsTracker(scenario, true))
                 while (!simulator.isFinished) {
                     simulator.nextStep()
                 }
